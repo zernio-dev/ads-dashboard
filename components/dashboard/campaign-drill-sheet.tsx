@@ -8,7 +8,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
-import { PlatformIcon } from '@/components/platform-icon';
 import { StatusBadge } from '@/components/dashboard/status-badge';
 import { fmtCompact, fmtCurrency, fmtPct } from '@/lib/format';
 import {
@@ -77,20 +76,13 @@ export function CampaignDrillSheet({
                         onClick={() => onAdClick(ad)}
                         className="flex w-full items-center gap-3 rounded-xl border border-cream-muted p-2 text-left transition-colors hover:bg-cream/60"
                       >
-                        {ad.creative?.thumbnailUrl ? (
+                        {ad.creative?.thumbnailUrl && (
                           // eslint-disable-next-line @next/next/no-img-element -- remote ad CDN thumbnails have unknown hosts
                           <img
                             src={ad.creative.thumbnailUrl}
                             alt=""
                             className="size-10 shrink-0 rounded object-cover"
                           />
-                        ) : (
-                          <div className="flex size-10 shrink-0 items-center justify-center rounded bg-cream">
-                            <PlatformIcon
-                              platform={ad.platform ?? campaign.platform}
-                              className="size-4 opacity-60"
-                            />
-                          </div>
                         )}
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-charcoal">
