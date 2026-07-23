@@ -21,7 +21,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { METRIC_DEFS, fmtCompact, fmtMetric, type MetricDef } from '@/lib/format';
+import {
+  METRIC_DEFS,
+  fmtCompact,
+  fmtCurrencyCompact,
+  fmtDateLong,
+  fmtDateTick,
+  fmtMetric,
+  type MetricDef,
+} from '@/lib/format';
 import { bucketRows, type Bucket } from '@/lib/metrics';
 import type { TimelineRow } from '@/lib/zernio/types';
 
@@ -129,6 +137,10 @@ export function TrendChart({
     return series?.find((s) => s.key === name)?.label ?? name;
   };
 
+  const tickFor = (v: string) => fmtDateTick(v, bucket);
+  const yTickFor = (v: number) =>
+    def.kind === 'currency' ? fmtCurrencyCompact(v, currency) : fmtCompact(v);
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -161,14 +173,15 @@ export function TrendChart({
             {isMulti ? (
               <LineChart data={multiData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid stroke={GRID} vertical={false} />
-                <XAxis dataKey="date" tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={32} />
-                <YAxis width={48} tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(v: number) => fmtCompact(v)} />
+                <XAxis dataKey="date" tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={32} tickFormatter={tickFor} />
+                <YAxis width={56} tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={yTickFor} />
                 <Tooltip
                   cursor={{ stroke: CORAL_MUTED, strokeWidth: 1 }}
                   formatter={(value, name) => [
                     fmtMetric(Number(value), def.kind, currency),
                     labelFor(String(name)),
                   ]}
+                  labelFormatter={(l) => fmtDateLong(String(l))}
                   contentStyle={TOOLTIP_STYLE}
                 />
                 <Legend
@@ -197,17 +210,19 @@ export function TrendChart({
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke={GRID} vertical={false} />
-                <XAxis dataKey="date" tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={32} />
-                <YAxis width={48} tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(v: number) => fmtCompact(v)} />
+                <XAxis dataKey="date" tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={32} tickFormatter={tickFor} />
+                <YAxis width={56} tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={yTickFor} />
                 <Tooltip
                   cursor={{ stroke: CORAL_MUTED, strokeWidth: 1 }}
                   formatter={(value, name, item) => {
+                    const compareDate = (item.payload as { compareDate?: string }).compareDate;
                     const label =
                       name === 'compareValue'
-                        ? `Previous (${(item.payload as { compareDate?: string }).compareDate ?? ''})`
+                        ? `Previous (${compareDate ? fmtDateLong(compareDate) : ''})`
                         : def.label;
                     return [fmtMetric(Number(value), def.kind, currency), label];
                   }}
+                  labelFormatter={(l) => fmtDateLong(String(l))}
                   contentStyle={TOOLTIP_STYLE}
                 />
                 {compareRows && (

@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ConnectCard } from '@/components/connect-card';
@@ -29,7 +30,11 @@ export default function Home() {
   }, [router]);
 
   if (!showConnect) {
-    return <main className="min-h-screen flex-1 bg-cream" />;
+    return (
+      <main className="flex min-h-screen flex-1 items-center justify-center bg-cream">
+        <Image src="/icon.svg" alt="" width={40} height={40} className="animate-pulse rounded-xl" />
+      </main>
+    );
   }
   return <ConnectCard />;
 }

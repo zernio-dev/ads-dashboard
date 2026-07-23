@@ -25,6 +25,16 @@ export function AccountsPanel({ accounts }: { accounts: AdAccount[] }) {
               }`}
               title={a.isActive === false ? 'Needs reconnection' : 'Connected'}
             />
+            {a.isActive === false && (
+              <a
+                href="https://zernio.com/dashboard"
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono text-[11px] text-coral underline underline-offset-4"
+              >
+                reconnect
+              </a>
+            )}
           </div>
         ))}
         {accounts.length === 0 && (

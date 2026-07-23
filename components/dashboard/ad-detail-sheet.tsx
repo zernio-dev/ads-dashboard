@@ -154,7 +154,9 @@ export function AdDetailSheet({
           <>
             <SheetHeader>
               <SheetTitle className="flex items-center gap-2">
-                {ad.name || 'Ad'}
+                <span className="min-w-0 truncate" title={ad.name}>
+                  {ad.name || 'Ad'}
+                </span>
                 <StatusBadge status={ad.status} />
               </SheetTitle>
               <SheetDescription>
@@ -164,18 +166,24 @@ export function AdDetailSheet({
             </SheetHeader>
             <div className="space-y-5 px-4 pb-8">
               <AdMetricsGrid metrics={metrics} currency={currency} />
-              <Tabs defaultValue="creative">
-                <TabsList>
-                  <TabsTrigger value="creative">Creative</TabsTrigger>
-                  <TabsTrigger value="preview">Platform preview</TabsTrigger>
-                </TabsList>
-                <TabsContent value="creative" className="pt-3">
-                  <CreativePane ad={ad} />
-                </TabsContent>
-                <TabsContent value="preview" className="pt-3">
-                  {adId && <PreviewPane adId={adId} />}
-                </TabsContent>
-              </Tabs>
+              {/* The preview endpoint is Meta-only (501 elsewhere), so the
+                  tab is hidden for other platforms. */}
+              {ad.platform === 'facebook' || ad.platform === 'instagram' ? (
+                <Tabs defaultValue="creative">
+                  <TabsList>
+                    <TabsTrigger value="creative">Creative</TabsTrigger>
+                    <TabsTrigger value="preview">Platform preview</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value="creative" className="pt-3">
+                    <CreativePane ad={ad} />
+                  </TabsContent>
+                  <TabsContent value="preview" className="pt-3">
+                    {adId && <PreviewPane adId={adId} />}
+                  </TabsContent>
+                </Tabs>
+              ) : (
+                <CreativePane ad={ad} />
+              )}
             </div>
           </>
         )}

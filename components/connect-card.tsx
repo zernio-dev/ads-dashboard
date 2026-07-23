@@ -106,12 +106,12 @@ export function ConnectCard() {
       <footer className="pb-6 text-center font-mono text-xs text-charcoal-muted">
         Get an API key in your{' '}
         <a
-          href="https://zernio.com/dashboard/settings"
+          href="https://zernio.com/dashboard/api-keys"
           target="_blank"
           rel="noreferrer"
           className="underline underline-offset-4 hover:text-charcoal"
         >
-          Zernio settings
+          Zernio dashboard
         </a>
       </footer>
     </main>
