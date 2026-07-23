@@ -8,6 +8,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
+import { PlatformIcon } from '@/components/platform-icon';
 import { StatusBadge } from '@/components/dashboard/status-badge';
 import { fmtCompact, fmtCurrency, fmtPct } from '@/lib/format';
 import {
@@ -84,7 +85,12 @@ export function CampaignDrillSheet({
                             className="size-10 shrink-0 rounded object-cover"
                           />
                         ) : (
-                          <div className="size-10 shrink-0 rounded bg-cream" />
+                          <div className="flex size-10 shrink-0 items-center justify-center rounded bg-cream">
+                            <PlatformIcon
+                              platform={ad.platform ?? campaign.platform}
+                              className="size-4 opacity-60"
+                            />
+                          </div>
                         )}
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-charcoal">
