@@ -28,8 +28,8 @@ export function AccountPicker({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL_ACCOUNTS} className="font-mono text-xs">
-          <span className="flex -space-x-0.5">
-            {accounts.slice(0, 4).map((a) => (
+          <span className="flex items-center gap-1">
+            {accounts.slice(0, 3).map((a) => (
               <PlatformIcon key={a._id} platform={a.platform} className="size-3.5" />
             ))}
           </span>
