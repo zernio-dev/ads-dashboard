@@ -11,15 +11,17 @@ import { CampaignsTable, type TreeSort } from '@/components/dashboard/campaigns-
 import { DashboardHeader } from '@/components/dashboard/header';
 import { DateRangePicker } from '@/components/dashboard/date-range-picker';
 import { HeroStats } from '@/components/dashboard/hero-stats';
-import { TrendChart } from '@/components/dashboard/trend-chart';
+import { TrendChart, type TrendSeries } from '@/components/dashboard/trend-chart';
 import { UpsellGate } from '@/components/dashboard/upsell-gate';
 import { RANGE_PRESETS, presetWindow, prevWindow, type DateWindow } from '@/lib/date-range';
 import { mergeRows, sumRows, type Bucket } from '@/lib/metrics';
 import { useZernioQueries, useZernioQuery } from '@/lib/zernio/use-zernio-query';
 import {
   ADS_PLATFORMS,
+  PLATFORM_SERIES,
   type AccountsResponse,
   type TimelineResponse,
+  type TimelineRow,
   type TreeCampaign,
   type TreeResponse,
 } from '@/lib/zernio/types';
@@ -112,6 +114,47 @@ export default function DashboardPage() {
     [compareQuery.data],
   );
 
+  // Chart series: one line per platform in the unified view (mirrors the
+  // internal ads dashboard), a single coral series otherwise.
+  const chartSeries = useMemo<TrendSeries[] | null>(() => {
+    if (!timelineQuery.data || !timelineRows) return null;
+    if (selection !== ALL_ACCOUNTS) {
+      return [{ key: 'value', label: 'Current period', color: '#eb3514', rows: timelineRows }];
+    }
+    const byPlatform = new Map<string, TimelineRow[][]>();
+    selectedIds.forEach((id, i) => {
+      const platform = adsAccounts.find((a) => a._id === id)?.platform;
+      const rows = timelineQuery.data?.[i]?.rows;
+      if (!platform || !rows) return;
+      byPlatform.set(platform, [...(byPlatform.get(platform) ?? []), rows]);
+    });
+    const series = [...byPlatform.entries()].map(([platform, rowSets]) => ({
+      key: platform,
+      label: PLATFORM_SERIES[platform]?.label ?? platform,
+      color: PLATFORM_SERIES[platform]?.color ?? '#eb3514',
+      rows: mergeRows(rowSets),
+    }));
+    if (series.length <= 1) {
+      return [{ key: 'value', label: 'Current period', color: '#eb3514', rows: timelineRows }];
+    }
+    return series;
+  }, [timelineQuery.data, timelineRows, selection, selectedIds, adsAccounts]);
+
+  // No FX normalization: totals are summed in each account's native currency.
+  // Label with the dominant-by-spend currency and flag when they're mixed.
+  const currencyInfo = useMemo(() => {
+    const bySpend = new Map<string, number>();
+    for (const c of treeQuery.data?.campaigns ?? []) {
+      if (!c.currency || !(c.metrics?.spend ?? 0)) continue;
+      bySpend.set(c.currency, (bySpend.get(c.currency) ?? 0) + (c.metrics?.spend ?? 0));
+    }
+    const sorted = [...bySpend.entries()].sort((a, b) => b[1] - a[1]);
+    return {
+      currency: sorted[0]?.[0] ?? treeQuery.data?.campaigns?.[0]?.currency ?? 'USD',
+      isMixed: sorted.length > 1,
+    };
+  }, [treeQuery.data]);
+
   const rateLimited = [accountsQuery, timelineQuery, compareQuery, treeQuery].find(
     (q) => q.error?.status === 429,
   );
@@ -123,7 +166,7 @@ export default function DashboardPage() {
 
   const totals = timelineRows ? sumRows(timelineRows) : null;
   const compareTotals = compareOn && compareRows ? sumRows(compareRows) : null;
-  const currency = treeQuery.data?.campaigns?.[0]?.currency ?? 'USD';
+  const { currency, isMixed: isMixedCurrency } = currencyInfo;
   const isBackfilling = timelineQuery.isBackfilling || treeQuery.isBackfilling;
   const adsAccessDenied = [timelineQuery, treeQuery].some((q) => q.error?.status === 403);
 
@@ -185,6 +228,7 @@ export default function DashboardPage() {
                     compareTotals={compareTotals}
                     currency={currency}
                     periodLabel={periodLabel}
+                    isMixedCurrency={isMixedCurrency}
                     isLoading={timelineQuery.isLoading}
                   />
                 )}
@@ -195,7 +239,7 @@ export default function DashboardPage() {
               {!timelineQuery.error && (
                 <SheetSection>
                   <TrendChart
-                    rows={timelineRows}
+                    series={chartSeries}
                     compareRows={compareOn ? compareRows : null}
                     bucket={bucket}
                     currency={currency}

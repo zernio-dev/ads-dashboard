@@ -25,6 +25,21 @@ export const PLATFORM_LABELS: Record<string, string> = {
   google: 'Google',
 };
 
+/**
+ * Chart series identity per ads platform. Colors are brand-adjacent but
+ * validated as a categorical set (CVD + contrast) rather than raw brand hex:
+ * TikTok's black and X's near-black fail the chroma floor, so they get teal
+ * and amber; identity is always reinforced by the legend and tooltip.
+ */
+export const PLATFORM_SERIES: Record<string, { label: string; color: string }> = {
+  metaads: { label: 'Meta', color: '#0081FB' },
+  googleads: { label: 'Google', color: '#1e8e3e' },
+  linkedinads: { label: 'LinkedIn', color: '#4338ca' },
+  pinterestads: { label: 'Pinterest', color: '#E60023' },
+  tiktokads: { label: 'TikTok', color: '#00A8B5' },
+  xads: { label: 'X', color: '#b45309' },
+};
+
 export type AdStatus =
   | 'active'
   | 'paused'

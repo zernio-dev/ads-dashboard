@@ -6,6 +6,8 @@ import {
   AreaChart,
   CartesianGrid,
   Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -28,14 +30,25 @@ const CORAL_MUTED = '#e09282';
 const GRID = '#edece8';
 const INK_MUTED = '#6b6b6b';
 
-interface ChartPoint {
-  date: string;
-  value: number;
-  compareValue?: number;
-  compareDate?: string;
+export interface TrendSeries {
+  key: string;
+  label: string;
+  color: string;
+  rows: TimelineRow[];
 }
 
-function buildPoints({
+const AXIS_TICK = { fontSize: 11, fill: INK_MUTED, fontFamily: 'Menlo, monospace' };
+const TOOLTIP_STYLE = {
+  borderRadius: 12,
+  border: '1px solid #d9d8d3',
+  background: '#ffffff',
+  color: '#2d2d2d',
+  fontSize: 12,
+  fontFamily: 'Menlo, monospace',
+  boxShadow: '0 4px 16px rgba(45,45,45,0.06)',
+};
+
+function singlePoints({
   rows,
   compareRows,
   bucket,
@@ -45,7 +58,7 @@ function buildPoints({
   compareRows: TimelineRow[] | null;
   bucket: Bucket;
   metricKey: MetricDef['key'];
-}): ChartPoint[] {
+}) {
   const current = bucketRows(rows, bucket);
   const compare = compareRows ? bucketRows(compareRows, bucket) : null;
   return current.map((row, i) => ({
@@ -56,14 +69,38 @@ function buildPoints({
   }));
 }
 
+function multiPoints({
+  series,
+  bucket,
+  metricKey,
+}: {
+  series: TrendSeries[];
+  bucket: Bucket;
+  metricKey: MetricDef['key'];
+}) {
+  const byDate = new Map<string, Record<string, number | string>>();
+  for (const s of series) {
+    for (const row of bucketRows(s.rows, bucket)) {
+      const point = byDate.get(row.date) ?? { date: row.date };
+      point[s.key] = row[metricKey] ?? 0;
+      byDate.set(row.date, point);
+    }
+  }
+  return [...byDate.values()].sort((a, b) =>
+    String(a.date).localeCompare(String(b.date)),
+  );
+}
+
 export function TrendChart({
-  rows,
+  series,
   compareRows,
   bucket,
   currency,
   isLoading,
 }: {
-  rows: TimelineRow[] | null;
+  /** One entry renders the coral area (with optional compare); several render
+   *  one line per platform, like the internal ads dashboard. */
+  series: TrendSeries[] | null;
   compareRows: TimelineRow[] | null;
   bucket: Bucket;
   currency: string;
@@ -71,17 +108,32 @@ export function TrendChart({
 }) {
   const [metricKey, setMetricKey] = useState<MetricDef['key']>('spend');
   const def = METRIC_DEFS.find((d) => d.key === metricKey) ?? METRIC_DEFS[0];
+  const isMulti = (series?.length ?? 0) > 1;
 
-  const points = useMemo(
-    () => (rows ? buildPoints({ rows, compareRows, bucket, metricKey }) : []),
-    [rows, compareRows, bucket, metricKey],
+  const multiData = useMemo(
+    () => (series && isMulti ? multiPoints({ series, bucket, metricKey }) : []),
+    [series, bucket, metricKey, isMulti],
   );
+  const singleData = useMemo(
+    () =>
+      series && !isMulti && series.length > 0
+        ? singlePoints({ rows: series[0].rows, compareRows, bucket, metricKey })
+        : [],
+    [series, compareRows, bucket, metricKey, isMulti],
+  );
+  const points = isMulti ? multiData : singleData;
+
+  const labelFor = (name: string) => {
+    if (name === 'compareValue') return 'Previous period';
+    if (name === 'value') return 'Current period';
+    return series?.find((s) => s.key === name)?.label ?? name;
+  };
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <span className="font-mono text-xs font-bold uppercase tracking-wide text-charcoal-muted">
-          Trend
+          Trend{isMulti ? ' by platform' : ''}
         </span>
         <Select value={metricKey} onValueChange={(v) => setMetricKey(v as MetricDef['key'])}>
           <SelectTrigger className="w-36 rounded-xl border-cream-muted bg-white font-mono text-xs" size="sm">
@@ -97,7 +149,7 @@ export function TrendChart({
         </Select>
       </div>
 
-      {isLoading || !rows ? (
+      {isLoading || !series ? (
         <Skeleton className="h-72 w-full bg-cream" />
       ) : points.length === 0 ? (
         <div className="flex h-72 items-center justify-center text-sm text-charcoal-muted">
@@ -106,76 +158,83 @@ export function TrendChart({
       ) : (
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-              <defs>
-                <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={CORAL} stopOpacity={0.16} />
-                  <stop offset="100%" stopColor={CORAL} stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke={GRID} vertical={false} />
-              <XAxis
-                dataKey="date"
-                tick={{ fontSize: 11, fill: INK_MUTED, fontFamily: 'Menlo, monospace' }}
-                tickLine={false}
-                axisLine={false}
-                minTickGap={32}
-              />
-              <YAxis
-                width={48}
-                tick={{ fontSize: 11, fill: INK_MUTED, fontFamily: 'Menlo, monospace' }}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(v: number) => fmtCompact(v)}
-              />
-              <Tooltip
-                cursor={{ stroke: CORAL_MUTED, strokeWidth: 1 }}
-                formatter={(value, name, item) => {
-                  const label =
-                    name === 'compareValue'
-                      ? `Previous (${(item.payload as ChartPoint).compareDate ?? ''})`
-                      : def.label;
-                  return [fmtMetric(Number(value), def.kind, currency), label];
-                }}
-                contentStyle={{
-                  borderRadius: 12,
-                  border: '1px solid #d9d8d3',
-                  background: '#ffffff',
-                  color: '#2d2d2d',
-                  fontSize: 12,
-                  fontFamily: 'Menlo, monospace',
-                  boxShadow: '0 4px 16px rgba(45,45,45,0.06)',
-                }}
-              />
-              {compareRows && (
+            {isMulti ? (
+              <LineChart data={multiData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                <CartesianGrid stroke={GRID} vertical={false} />
+                <XAxis dataKey="date" tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={32} />
+                <YAxis width={48} tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(v: number) => fmtCompact(v)} />
+                <Tooltip
+                  cursor={{ stroke: CORAL_MUTED, strokeWidth: 1 }}
+                  formatter={(value, name) => [
+                    fmtMetric(Number(value), def.kind, currency),
+                    labelFor(String(name)),
+                  ]}
+                  contentStyle={TOOLTIP_STYLE}
+                />
                 <Legend
-                  formatter={(name: string) =>
-                    name === 'compareValue' ? 'Previous period' : 'Current period'
-                  }
+                  formatter={labelFor}
                   wrapperStyle={{ fontSize: 11, fontFamily: 'Menlo, monospace' }}
                 />
-              )}
-              {compareRows && (
+                {series.map((s) => (
+                  <Line
+                    key={s.key}
+                    type="monotone"
+                    dataKey={s.key}
+                    stroke={s.color}
+                    strokeWidth={2}
+                    dot={false}
+                    activeDot={{ r: 4, fill: s.color, stroke: '#ffffff', strokeWidth: 2 }}
+                    connectNulls
+                  />
+                ))}
+              </LineChart>
+            ) : (
+              <AreaChart data={singleData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                <defs>
+                  <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={CORAL} stopOpacity={0.16} />
+                    <stop offset="100%" stopColor={CORAL} stopOpacity={0.02} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke={GRID} vertical={false} />
+                <XAxis dataKey="date" tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={32} />
+                <YAxis width={48} tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(v: number) => fmtCompact(v)} />
+                <Tooltip
+                  cursor={{ stroke: CORAL_MUTED, strokeWidth: 1 }}
+                  formatter={(value, name, item) => {
+                    const label =
+                      name === 'compareValue'
+                        ? `Previous (${(item.payload as { compareDate?: string }).compareDate ?? ''})`
+                        : def.label;
+                    return [fmtMetric(Number(value), def.kind, currency), label];
+                  }}
+                  contentStyle={TOOLTIP_STYLE}
+                />
+                {compareRows && (
+                  <Legend formatter={labelFor} wrapperStyle={{ fontSize: 11, fontFamily: 'Menlo, monospace' }} />
+                )}
+                {compareRows && (
+                  <Area
+                    type="monotone"
+                    dataKey="compareValue"
+                    stroke={CORAL_MUTED}
+                    strokeWidth={2}
+                    strokeDasharray="5 4"
+                    fill="none"
+                    dot={false}
+                  />
+                )}
                 <Area
                   type="monotone"
-                  dataKey="compareValue"
-                  stroke={CORAL_MUTED}
+                  dataKey="value"
+                  stroke={CORAL}
                   strokeWidth={2}
-                  strokeDasharray="5 4"
-                  fill="none"
+                  fill="url(#trendFill)"
                   dot={false}
+                  activeDot={{ r: 4, fill: CORAL, stroke: '#ffffff', strokeWidth: 2 }}
                 />
-              )}
-              <Area
-                type="monotone"
-                dataKey="value"
-                stroke={CORAL}
-                strokeWidth={2}
-                fill="url(#trendFill)"
-                dot={false}
-                activeDot={{ r: 4, fill: CORAL, stroke: '#ffffff', strokeWidth: 2 }}
-              />
-            </AreaChart>
+              </AreaChart>
+            )}
           </ResponsiveContainer>
         </div>
       )}

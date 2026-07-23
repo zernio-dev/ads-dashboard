@@ -42,12 +42,14 @@ export function HeroStats({
   compareTotals,
   currency,
   periodLabel,
+  isMixedCurrency = false,
   isLoading,
 }: {
   totals: Totals | null;
   compareTotals: Totals | null;
   currency: string;
   periodLabel: string;
+  isMixedCurrency?: boolean;
   isLoading: boolean;
 }) {
   const spendDef = METRIC_DEFS[0];
@@ -70,6 +72,11 @@ export function HeroStats({
               <Delta current={totals.spend} previous={compareTotals.spend} className="text-base" />
             )}
           </div>
+        )}
+        {isMixedCurrency && (
+          <p className="font-mono text-[11px] text-charcoal-muted">
+            Accounts use different currencies; totals are summed as-is and shown in {currency}.
+          </p>
         )}
       </div>
 
