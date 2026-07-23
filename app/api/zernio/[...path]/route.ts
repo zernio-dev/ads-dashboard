@@ -1,0 +1,42 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { resolveUpstreamPath } from '@/lib/proxy-allowlist';
+
+const API_BASE = process.env.ZERNIO_API_BASE || 'https://zernio.com/api';
+
+// Stateless pass-through to the Zernio API. The key comes from the browser
+// per-request (x-zernio-key) or from env in self-host mode; it is never
+// stored or logged here.
+export async function GET(
+  req: NextRequest,
+  segmentData: { params: Promise<{ path: string[] }> },
+) {
+  const params = await segmentData.params;
+  const upstreamPath = resolveUpstreamPath(params.path);
+  if (!upstreamPath) {
+    return NextResponse.json(
+      { error: { code: 'not_found', message: 'Path not allowed' } },
+      { status: 404 },
+    );
+  }
+
+  const key = req.headers.get('x-zernio-key') || process.env.ZERNIO_API_KEY;
+  if (!key) {
+    return NextResponse.json(
+      { error: { code: 'unauthorized', message: 'No API key provided' } },
+      { status: 401 },
+    );
+  }
+
+  const upstream = await fetch(`${API_BASE}/${upstreamPath}${req.nextUrl.search}`, {
+    headers: { Authorization: `Bearer ${key}` },
+    cache: 'no-store',
+  });
+
+  const body = await upstream.text();
+  const headers = new Headers({
+    'content-type': upstream.headers.get('content-type') || 'application/json',
+  });
+  const retryAfter = upstream.headers.get('retry-after');
+  if (retryAfter) headers.set('retry-after', retryAfter);
+  return new NextResponse(body, { status: upstream.status, headers });
+}
