@@ -8,28 +8,26 @@
  * drawers are covered too. Hover any value to peek. Persisted per browser.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 
 const KEY = 'zernio-hide-amounts';
 
 function read(): boolean {
-  if (typeof window === 'undefined') return false;
   return window.localStorage.getItem(KEY) === '1';
 }
 
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener('storage', onChange);
+  window.addEventListener(KEY, onChange);
+  return () => {
+    window.removeEventListener('storage', onChange);
+    window.removeEventListener(KEY, onChange);
+  };
+}
+
 export function useHideAmounts(): boolean {
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    setHidden(read());
-    const sync = () => setHidden(read());
-    window.addEventListener('storage', sync);
-    window.addEventListener(KEY, sync);
-    return () => {
-      window.removeEventListener('storage', sync);
-      window.removeEventListener(KEY, sync);
-    };
-  }, []);
+  const hidden = useSyncExternalStore(subscribe, read, () => false);
   useEffect(() => {
     document.body.classList.toggle('amounts-hidden', hidden);
     return () => document.body.classList.remove('amounts-hidden');
