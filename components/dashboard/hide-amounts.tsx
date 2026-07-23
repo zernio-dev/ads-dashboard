@@ -26,17 +26,19 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
+/** Read-only: current hide state (for components that adapt, e.g. charts). */
 export function useHideAmounts(): boolean {
-  const hidden = useSyncExternalStore(subscribe, read, () => false);
-  useEffect(() => {
-    document.body.classList.toggle('amounts-hidden', hidden);
-    return () => document.body.classList.remove('amounts-hidden');
-  }, [hidden]);
-  return hidden;
+  return useSyncExternalStore(subscribe, read, () => false);
 }
 
 export function HideAmountsToggle() {
   const hidden = useHideAmounts();
+  // The body class lives here (single owner) so chart consumers of
+  // useHideAmounts can mount/unmount without tearing it down.
+  useEffect(() => {
+    document.body.classList.toggle('amounts-hidden', hidden);
+    return () => document.body.classList.remove('amounts-hidden');
+  }, [hidden]);
   const toggle = useCallback(() => {
     window.localStorage.setItem(KEY, read() ? '0' : '1');
     window.dispatchEvent(new Event(KEY));

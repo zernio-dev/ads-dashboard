@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useHideAmounts } from '@/components/dashboard/hide-amounts';
 import {
   METRIC_DEFS,
   fmtCompact,
@@ -117,6 +118,8 @@ export function TrendChart({
   const [metricKey, setMetricKey] = useState<MetricDef['key']>('spend');
   const def = METRIC_DEFS.find((d) => d.key === metricKey) ?? METRIC_DEFS[0];
   const isMulti = (series?.length ?? 0) > 1;
+  const amountsHidden = useHideAmounts();
+  const isMoneyChart = def.kind === 'currency' && amountsHidden;
 
   const multiData = useMemo(
     () => (series && isMulti ? multiPoints({ series, bucket, metricKey }) : []),
@@ -168,7 +171,7 @@ export function TrendChart({
           No ad activity in this period.
         </div>
       ) : (
-        <div className="h-72 w-full">
+        <div className={`h-72 w-full ${isMoneyChart ? 'money-chart' : ''}`}>
           <ResponsiveContainer width="100%" height="100%">
             {isMulti ? (
               <LineChart data={multiData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>

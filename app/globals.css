@@ -110,17 +110,20 @@
 }
 
 /* Privacy mode for screen sharing: the eye toggle sets `.amounts-hidden` on
-   <body> (covers portaled drawers too), blurring every metric figure (all
-   values render with tabular-nums) plus chart Y-axis values and tooltips.
-   Hover a value to peek. */
-.amounts-hidden :is(
-    .tabular-nums,
+   <body> (covers portaled drawers too). Only MONEY figures blur (elements
+   marked `.amount`, plus chart Y-axis/tooltip when a money metric is charted
+   via `.money-chart`). Counts/rates stay readable. Blur is em-based so the
+   hero-sized spend number is as unreadable as the small ones. Hover to peek. */
+.amounts-hidden .amount {
+  filter: blur(0.35em);
+  transition: filter 0.1s ease;
+}
+.amounts-hidden .amount:hover {
+  filter: none;
+}
+.amounts-hidden .money-chart :is(
     .recharts-yAxis .recharts-cartesian-axis-tick-value,
     .recharts-tooltip-wrapper
   ) {
-  filter: blur(7px);
-  transition: filter 0.1s ease;
-}
-.amounts-hidden .tabular-nums:hover {
-  filter: none;
+  filter: blur(6px);
 }

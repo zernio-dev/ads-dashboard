@@ -139,7 +139,7 @@ export function CampaignsTable({
                       {c.adCount ?? 0}
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums text-charcoal">
-                      {fmtCurrency(m.spend ?? 0, currency)}
+                      <span className="amount">{fmtCurrency(m.spend ?? 0, currency)}</span>
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums text-charcoal-muted">
                       {fmtCompact(m.impressions ?? 0)}

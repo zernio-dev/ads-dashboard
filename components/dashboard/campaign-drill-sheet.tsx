@@ -21,8 +21,9 @@ function MetricsInline({ metrics, currency }: { metrics?: AdMetrics; currency: s
   const m = metrics ?? {};
   return (
     <p className="text-xs tabular-nums text-charcoal-muted">
-      {fmtCurrency(m.spend ?? 0, currency)} · {fmtCompact(m.impressions ?? 0)} impr ·{' '}
-      {fmtCompact(m.clicks ?? 0)} clicks · {fmtPct(m.ctr ?? 0)} CTR
+      <span className="amount">{fmtCurrency(m.spend ?? 0, currency)}</span> ·{' '}
+      {fmtCompact(m.impressions ?? 0)} impr · {fmtCompact(m.clicks ?? 0)} clicks ·{' '}
+      {fmtPct(m.ctr ?? 0)} CTR
     </p>
   );
 }
@@ -54,9 +55,17 @@ export function CampaignDrillSheet({
               <SheetDescription>
                 {PLATFORM_LABELS[campaign.platform ?? ''] ?? campaign.platform}
                 {campaign.platformObjective ? ` · ${campaign.platformObjective}` : ''}
-                {campaign.budget?.amount
-                  ? ` · ${fmtCurrency(campaign.budget.amount, currency)} ${campaign.budget.type ?? ''} budget`
-                  : ''}
+                {campaign.budget?.amount ? (
+                  <>
+                    {' · '}
+                    <span className="amount">
+                      {fmtCurrency(campaign.budget.amount, currency)}
+                    </span>{' '}
+                    {campaign.budget.type ?? ''} budget
+                  </>
+                ) : (
+                  ''
+                )}
               </SheetDescription>
             </SheetHeader>
 

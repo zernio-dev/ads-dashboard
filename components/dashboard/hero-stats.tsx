@@ -65,7 +65,7 @@ export function HeroStats({
           <Skeleton className="h-14 w-56 bg-cream" />
         ) : (
           <div className="flex flex-wrap items-baseline gap-3">
-            <span className="text-5xl font-semibold tracking-[-0.03em] tabular-nums text-charcoal sm:text-6xl">
+            <span className="amount text-5xl font-semibold tracking-[-0.03em] tabular-nums text-charcoal sm:text-6xl">
               {fmtMetric(totals.spend, spendDef.kind, currency)}
             </span>
             {compareTotals && (
@@ -91,7 +91,11 @@ export function HeroStats({
               <Skeleton className="h-6 w-16 bg-cream" />
             ) : (
               <dd className="flex items-baseline gap-1.5">
-                <span className="text-lg font-semibold tabular-nums text-charcoal">
+                <span
+                  className={`text-lg font-semibold tabular-nums text-charcoal ${
+                    def.kind === 'currency' ? 'amount' : ''
+                  }`}
+                >
                   {fmtMetric(totals[def.key], def.kind, currency)}
                 </span>
                 {compareTotals && (

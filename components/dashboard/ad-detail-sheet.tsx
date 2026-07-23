@@ -20,13 +20,15 @@ import {
   type TreeAd,
 } from '@/lib/zernio/types';
 
-function MetricCell({ label, value }: { label: string; value: string }) {
+function MetricCell({ label, value, isMoney }: { label: string; value: string; isMoney?: boolean }) {
   return (
     <div className="min-w-0 space-y-0.5">
       <p className="truncate font-mono text-[11px] font-bold uppercase tracking-wide text-charcoal-muted">
         {label}
       </p>
-      <p className="text-lg font-semibold tabular-nums text-charcoal">{value}</p>
+      <p className={`text-lg font-semibold tabular-nums text-charcoal ${isMoney ? 'amount' : ''}`}>
+        {value}
+      </p>
     </div>
   );
 }
@@ -34,12 +36,12 @@ function MetricCell({ label, value }: { label: string; value: string }) {
 function AdMetricsGrid({ metrics, currency }: { metrics: AdMetrics; currency: string }) {
   const m = metrics;
   const cells = [
-    { label: 'Spend', value: fmtCurrency(m.spend ?? 0, currency) },
+    { label: 'Spend', value: fmtCurrency(m.spend ?? 0, currency), isMoney: true },
     { label: 'Impressions', value: fmtCompact(m.impressions ?? 0) },
     { label: 'Clicks', value: fmtCompact(m.clicks ?? 0) },
     { label: 'CTR', value: fmtPct(m.ctr ?? 0) },
-    { label: 'CPC', value: fmtCurrency(m.cpc ?? 0, currency) },
-    { label: 'CPM', value: fmtCurrency(m.cpm ?? 0, currency) },
+    { label: 'CPC', value: fmtCurrency(m.cpc ?? 0, currency), isMoney: true },
+    { label: 'CPM', value: fmtCurrency(m.cpm ?? 0, currency), isMoney: true },
     { label: 'Conversions', value: fmtCompact(m.conversions ?? 0) },
     { label: 'ROAS', value: `${(m.roas ?? 0).toFixed(2)}x` },
   ];
@@ -54,7 +56,12 @@ function AdMetricsGrid({ metrics, currency }: { metrics: AdMetrics; currency: st
   return (
     <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl bg-cream/60 p-4 sm:grid-cols-3">
       {[...cells, ...videoCells].map((c) => (
-        <MetricCell key={c.label} label={c.label} value={c.value} />
+        <MetricCell
+          key={c.label}
+          label={c.label}
+          value={c.value}
+          isMoney={'isMoney' in c && c.isMoney === true}
+        />
       ))}
     </div>
   );
