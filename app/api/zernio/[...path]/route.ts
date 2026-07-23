@@ -3,6 +3,10 @@ import { resolveUpstreamPath } from '@/lib/proxy-allowlist';
 
 const API_BASE = process.env.ZERNIO_API_BASE || 'https://zernio.com/api';
 
+// API keys are single-line tokens; anything else would throw inside fetch's
+// header validation (or worse, attempt header injection).
+const KEY_RE = /^[\x21-\x7e]{1,512}$/;
+
 // Stateless pass-through to the Zernio API. The key comes from the browser
 // per-request (x-zernio-key) or from env in self-host mode; it is never
 // stored or logged here.
@@ -26,11 +30,25 @@ export async function GET(
       { status: 401 },
     );
   }
+  if (!KEY_RE.test(key)) {
+    return NextResponse.json(
+      { error: { code: 'unauthorized', message: 'Malformed API key' } },
+      { status: 401 },
+    );
+  }
 
-  const upstream = await fetch(`${API_BASE}/${upstreamPath}${req.nextUrl.search}`, {
-    headers: { Authorization: `Bearer ${key}` },
-    cache: 'no-store',
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${API_BASE}/${upstreamPath}${req.nextUrl.search}`, {
+      headers: { Authorization: `Bearer ${key}` },
+      cache: 'no-store',
+    });
+  } catch {
+    return NextResponse.json(
+      { error: { code: 'upstream_unreachable', message: 'Could not reach the Zernio API' } },
+      { status: 502 },
+    );
+  }
 
   const body = await upstream.text();
   const headers = new Headers({

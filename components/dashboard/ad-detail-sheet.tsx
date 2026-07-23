@@ -99,13 +99,32 @@ function CreativePane({ ad }: { ad: AdDetail }) {
   );
 }
 
+/**
+ * Meta returns an <iframe> snippet pointing at facebook.com's preview
+ * renderer. Only the src is extracted and rendered in a sandboxed iframe of
+ * our own, so no upstream HTML is ever injected into the page.
+ */
+function previewSrc(html: string): string | null {
+  const match = /<iframe[^>]*\ssrc=["']([^"']+)["']/i.exec(html);
+  if (!match) return null;
+  const src = match[1].replace(/&amp;/g, '&');
+  try {
+    const url = new URL(src);
+    if (url.protocol !== 'https:' || !/(^|\.)facebook\.com$/.test(url.hostname)) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 function PreviewPane({ adId }: { adId: string }) {
   const { data, error, isLoading } = useZernioQuery<AdPreviewsResponse>(
     `v1/ads/${adId}/preview`,
   );
   if (isLoading) return <Skeleton className="h-96 w-full" />;
   const iframeHtml = data?.previews?.find((p) => p.html)?.html;
-  if (error || !iframeHtml) {
+  const src = iframeHtml ? previewSrc(iframeHtml) : null;
+  if (error || !src) {
     return (
       <p className="text-sm text-charcoal-muted">
         No platform preview available for this ad.
@@ -113,11 +132,11 @@ function PreviewPane({ adId }: { adId: string }) {
     );
   }
   return (
-    <div
-      className="[&_iframe]:h-[600px] [&_iframe]:w-full [&_iframe]:rounded-lg [&_iframe]:border-0"
-      // Platform preview endpoints return an iframe snippet pointing at the
-      // platform's own preview renderer (e.g. Meta's fb.com/ads/api/preview_iframe).
-      dangerouslySetInnerHTML={{ __html: iframeHtml }}
+    <iframe
+      src={src}
+      sandbox="allow-scripts allow-same-origin"
+      className="h-[600px] w-full rounded-lg border-0"
+      title="Platform ad preview"
     />
   );
 }
