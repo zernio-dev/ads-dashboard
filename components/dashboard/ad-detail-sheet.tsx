@@ -1,0 +1,169 @@
+'use client';
+
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
+import { StatusBadge } from '@/components/dashboard/status-badge';
+import { fmtCompact, fmtCurrency, fmtPct } from '@/lib/format';
+import { useZernioQuery } from '@/lib/zernio/use-zernio-query';
+import {
+  PLATFORM_LABELS,
+  type AdDetail,
+  type AdPreviewsResponse,
+} from '@/lib/zernio/types';
+
+function MetricCell({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
+      <p className="text-xs text-neutral-500 dark:text-neutral-400">{label}</p>
+      <p className="text-sm font-semibold tabular-nums text-neutral-900 dark:text-white">{value}</p>
+    </div>
+  );
+}
+
+function AdMetricsGrid({ ad, currency }: { ad: AdDetail; currency: string }) {
+  const m = ad.metrics ?? {};
+  const cells = [
+    { label: 'Spend', value: fmtCurrency(m.spend ?? 0, currency) },
+    { label: 'Impressions', value: fmtCompact(m.impressions ?? 0) },
+    { label: 'Clicks', value: fmtCompact(m.clicks ?? 0) },
+    { label: 'CTR', value: fmtPct(m.ctr ?? 0) },
+    { label: 'CPC', value: fmtCurrency(m.cpc ?? 0, currency) },
+    { label: 'CPM', value: fmtCurrency(m.cpm ?? 0, currency) },
+    { label: 'Conversions', value: fmtCompact(m.conversions ?? 0) },
+    { label: 'ROAS', value: `${(m.roas ?? 0).toFixed(2)}x` },
+  ];
+  const videoCells = m.videoPlayActions
+    ? [
+        { label: 'Video plays', value: fmtCompact(m.videoPlayActions) },
+        { label: '25% watched', value: fmtCompact(m.videoP25WatchedActions ?? 0) },
+        { label: '50% watched', value: fmtCompact(m.videoP50WatchedActions ?? 0) },
+        { label: '100% watched', value: fmtCompact(m.videoP100WatchedActions ?? 0) },
+      ]
+    : [];
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {[...cells, ...videoCells].map((c) => (
+        <MetricCell key={c.label} label={c.label} value={c.value} />
+      ))}
+    </div>
+  );
+}
+
+function CreativePane({ ad }: { ad: AdDetail }) {
+  const creative = ad.creative;
+  if (!creative) {
+    return <p className="text-sm text-neutral-500 dark:text-neutral-400">No creative data.</p>;
+  }
+  const image = creative.imageUrl || creative.thumbnailUrl || creative.pinterestImageUrl;
+  return (
+    <div className="space-y-3">
+      {image && (
+        // eslint-disable-next-line @next/next/no-img-element -- remote ad CDN images have unknown hosts
+        <img src={image} alt="Ad creative" className="max-h-80 w-full rounded-lg object-contain" />
+      )}
+      {(creative.body || creative.googleHeadline) && (
+        <p className="whitespace-pre-wrap text-sm text-neutral-700 dark:text-neutral-300">
+          {creative.googleHeadline ? `${creative.googleHeadline}\n` : ''}
+          {creative.body ?? creative.googleDescription ?? ''}
+        </p>
+      )}
+      {creative.linkUrl && (
+        <a
+          href={creative.linkUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="block truncate text-sm text-neutral-500 underline underline-offset-4 dark:text-neutral-400"
+        >
+          {creative.linkUrl}
+        </a>
+      )}
+    </div>
+  );
+}
+
+function PreviewPane({ adId }: { adId: string }) {
+  const { data, error, isLoading } = useZernioQuery<AdPreviewsResponse>(
+    `v1/ads/${adId}/preview`,
+  );
+  if (isLoading) return <Skeleton className="h-96 w-full" />;
+  const iframeHtml = data?.previews?.find((p) => p.html)?.html;
+  if (error || !iframeHtml) {
+    return (
+      <p className="text-sm text-neutral-500 dark:text-neutral-400">
+        No platform preview available for this ad.
+      </p>
+    );
+  }
+  return (
+    <div
+      className="[&_iframe]:h-[600px] [&_iframe]:w-full [&_iframe]:rounded-lg [&_iframe]:border-0"
+      // Platform preview endpoints return an iframe snippet pointing at the
+      // platform's own preview renderer (e.g. Meta's fb.com/ads/api/preview_iframe).
+      dangerouslySetInnerHTML={{ __html: iframeHtml }}
+    />
+  );
+}
+
+export function AdDetailSheet({
+  adId,
+  currency,
+  onClose,
+}: {
+  adId: string | null;
+  currency: string;
+  onClose: () => void;
+}) {
+  const { data: ad, error, isLoading } = useZernioQuery<AdDetail>(adId ? `v1/ads/${adId}` : null);
+
+  return (
+    <Sheet open={!!adId} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+        {isLoading && (
+          <div className="space-y-3 p-4">
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="h-40 w-full" />
+          </div>
+        )}
+        {error && (
+          <p className="p-4 text-sm text-red-600 dark:text-red-400">{error.message}</p>
+        )}
+        {ad && (
+          <>
+            <SheetHeader>
+              <SheetTitle className="flex items-center gap-2">
+                {ad.name || 'Ad'}
+                <StatusBadge status={ad.status} />
+              </SheetTitle>
+              <SheetDescription>
+                {PLATFORM_LABELS[ad.platform ?? ''] ?? ad.platform}
+                {ad.rejectionReason ? ` · Rejected: ${ad.rejectionReason}` : ''}
+              </SheetDescription>
+            </SheetHeader>
+            <div className="space-y-5 px-4 pb-8">
+              <AdMetricsGrid ad={ad} currency={currency} />
+              <Tabs defaultValue="creative">
+                <TabsList>
+                  <TabsTrigger value="creative">Creative</TabsTrigger>
+                  <TabsTrigger value="preview">Platform preview</TabsTrigger>
+                </TabsList>
+                <TabsContent value="creative" className="pt-3">
+                  <CreativePane ad={ad} />
+                </TabsContent>
+                <TabsContent value="preview" className="pt-3">
+                  {adId && <PreviewPane adId={adId} />}
+                </TabsContent>
+              </Tabs>
+            </div>
+          </>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

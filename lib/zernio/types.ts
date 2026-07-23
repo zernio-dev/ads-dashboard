@@ -148,5 +148,7 @@ export interface AdDetail extends TreeAd {
 }
 
 export interface AdPreviewsResponse {
-  previews?: { format?: string; body?: string }[];
+  adId?: string;
+  /** Meta-only: other platforms return 501. `html` is Meta's iframe snippet. */
+  previews?: { format?: string; html?: string | null }[];
 }

@@ -128,3 +128,13 @@
     @apply font-sans;
   }
 }
+/* Data-viz series tokens (validated palette; dark steps are re-stepped for the
+   dark surface, not an automatic flip). */
+:root {
+  --viz-series-1: #2a78d6;
+  --viz-grid: #e5e5e4;
+}
+.dark {
+  --viz-series-1: #3987e5;
+  --viz-grid: #333332;
+}
