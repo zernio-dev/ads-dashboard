@@ -69,6 +69,20 @@ function bucketStart(date: string, bucket: Bucket): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** Merge per-account timelines into one series: same-date rows are summed
+ *  and rates recomputed, for the unified all-accounts view. */
+export function mergeRows(rowSets: TimelineRow[][]): TimelineRow[] {
+  const groups = new Map<string, TimelineRow[]>();
+  for (const r of rowSets.flat()) {
+    const group = groups.get(r.date);
+    if (group) group.push(r);
+    else groups.set(r.date, [r]);
+  }
+  return [...groups.entries()]
+    .map(([date, group]) => ({ date, ...sumInto(group) }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export function bucketRows(rows: TimelineRow[], bucket: Bucket): TimelineRow[] {
   const sorted = [...rows].sort((a, b) => a.date.localeCompare(b.date));
   if (bucket === 'day') return sorted;

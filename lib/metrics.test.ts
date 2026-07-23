@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bucketRows, sumRows } from './metrics';
+import { bucketRows, mergeRows, sumRows } from './metrics';
 import type { TimelineRow } from './zernio/types';
 
 const row = (overrides: Partial<TimelineRow>): TimelineRow => ({
@@ -90,5 +90,21 @@ describe('bucketRows', () => {
     expect(out.map((r) => r.date)).toEqual(['2026-06-01', '2026-07-01']);
     expect(out[1].clicks).toBe(10);
     expect(out[1].ctr).toBe(1); // 10/1000
+  });
+});
+
+describe('mergeRows', () => {
+  it('merges rows from multiple accounts by date, recomputing rates', () => {
+    const merged = mergeRows([
+      [row({ date: '2026-07-01', spend: 10, clicks: 10, impressions: 100 })],
+      [
+        row({ date: '2026-07-01', spend: 5, clicks: 0, impressions: 900 }),
+        row({ date: '2026-07-02', spend: 7 }),
+      ],
+    ]);
+    expect(merged.map((r) => r.date)).toEqual(['2026-07-01', '2026-07-02']);
+    expect(merged[0].spend).toBe(15);
+    expect(merged[0].ctr).toBe(1); // 10/1000
+    expect(merged[1].spend).toBe(7);
   });
 });

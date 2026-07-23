@@ -40,7 +40,7 @@ export function ConnectCard() {
     <main className="flex min-h-screen flex-1 flex-col bg-cream">
       <div className="mx-auto flex w-full max-w-[1080px] flex-1 flex-col items-center justify-center px-6 py-16">
         <div className="flex w-full max-w-xl flex-col items-center gap-5 text-center">
-          <Image src="/mark-primary.svg" alt="Zernio" width={40} height={41} priority />
+          <Image src="/icon.svg" alt="Zernio" width={48} height={48} priority className="rounded-xl" />
           <span className="font-mono text-sm font-bold text-coral">OPEN-SOURCE ADS DASHBOARD</span>
           <h1 className="text-[2.5rem] font-semibold leading-[1.08] tracking-[-0.035em] text-charcoal sm:text-[3.25rem]">
             All your ads.

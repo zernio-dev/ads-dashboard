@@ -17,9 +17,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { PlatformIcon } from '@/components/platform-icon';
 import { StatusBadge } from '@/components/dashboard/status-badge';
 import { fmtCompact, fmtCurrency, fmtPct } from '@/lib/format';
-import { PLATFORM_LABELS, type TreeCampaign, type TreePagination } from '@/lib/zernio/types';
+import type { TreeCampaign, TreePagination } from '@/lib/zernio/types';
 
 export type TreeSort = 'newest' | 'oldest' | 'spend_desc' | 'spend_asc';
 
@@ -114,17 +115,25 @@ export function CampaignsTable({
                     onClick={() => onCampaignClick(c)}
                   >
                     <TableCell className="max-w-72 py-3">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate font-medium text-charcoal">
-                          {c.campaignName || 'Ungrouped'}
-                        </span>
-                        <StatusBadge status={c.status} />
+                      <div className="flex items-center gap-2.5">
+                        <PlatformIcon platform={c.platform} className="size-4 shrink-0" />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate font-medium text-charcoal">
+                              {c.campaignName || 'Ungrouped'}
+                            </span>
+                            <StatusBadge status={c.status} />
+                          </div>
+                          {(c.platformAdAccountName || c.reviewStatus === 'in_review') && (
+                            <p className="truncate font-mono text-[11px] text-charcoal-muted">
+                              {c.platformAdAccountName ?? ''}
+                              {c.reviewStatus === 'in_review'
+                                ? `${c.platformAdAccountName ? ' · ' : ''}in platform review`
+                                : ''}
+                            </p>
+                          )}
+                        </div>
                       </div>
-                      <p className="font-mono text-[11px] text-charcoal-muted">
-                        {PLATFORM_LABELS[c.platform ?? ''] ?? c.platform}
-                        {c.platformAdAccountName ? ` · ${c.platformAdAccountName}` : ''}
-                        {c.reviewStatus === 'in_review' ? ' · in platform review' : ''}
-                      </p>
                     </TableCell>
                     <TableCell className="text-right font-mono text-xs tabular-nums text-charcoal-muted">
                       {c.adCount ?? 0}

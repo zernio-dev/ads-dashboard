@@ -90,3 +90,92 @@ export function useZernioQuery<T>(
     refetch,
   };
 }
+
+export interface ZernioRequest {
+  path: string;
+  params?: Record<string, string | number | undefined>;
+}
+
+/**
+ * Fan-out variant of useZernioQuery for the unified all-accounts view: runs
+ * every request in parallel and settles once all resolve. Same 202-backfill
+ * polling (any pending → poll) and 401 reset semantics. `data` preserves
+ * request order.
+ */
+export function useZernioQueries<T>(requests: ZernioRequest[] | null): {
+  data: T[] | null;
+  error: ZernioApiError | null;
+  isLoading: boolean;
+  isBackfilling: boolean;
+  refetch: () => void;
+} {
+  const [settled, setSettled] = useState<Settled<T[]> | null>(null);
+  const [tick, setTick] = useState(0);
+
+  const requestsKey = requests === null ? null : JSON.stringify(requests);
+  const requestKey = requestsKey === null ? null : `${requestsKey}#${tick}`;
+
+  useEffect(() => {
+    if (requestKey === null || requestsKey === null) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const parsed = JSON.parse(requestsKey) as ZernioRequest[];
+
+    Promise.all(parsed.map((r) => zernioGet<T>(r.path, r.params)))
+      .then((results) => {
+        if (cancelled) return;
+        const backfilling = results.some(
+          (res) =>
+            res.status === 202 ||
+            (typeof res.data === 'object' &&
+              res.data !== null &&
+              (res.data as { backfillPending?: boolean }).backfillPending === true),
+        );
+        setSettled({
+          key: requestKey,
+          data: results.map((r) => r.data),
+          error: null,
+          isBackfilling: backfilling,
+        });
+        if (backfilling) {
+          const delayS = Math.min(
+            ...results.map((r) => r.retryAfterSeconds ?? DEFAULT_BACKFILL_RETRY_S),
+          );
+          timer = setTimeout(() => setTick((t) => t + 1), delayS * 1000);
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        if (err instanceof ZernioApiError && err.status === 401) {
+          clearStoredKey();
+          window.location.assign('/');
+          return;
+        }
+        const apiError =
+          err instanceof ZernioApiError
+            ? err
+            : new ZernioApiError({ status: 0, code: 'network_error', message: 'Network error' });
+        setSettled({ key: requestKey, data: null, error: apiError, isBackfilling: false });
+      });
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [requestKey, requestsKey]);
+
+  const refetch = useCallback(() => setTick((t) => t + 1), []);
+
+  if (requestKey === null) {
+    return { data: null, error: null, isLoading: false, isBackfilling: false, refetch };
+  }
+
+  const isCurrent = settled?.key === requestKey;
+  return {
+    data: settled?.data ?? null,
+    error: isCurrent ? (settled?.error ?? null) : null,
+    isLoading: !isCurrent && (settled?.data ?? null) === null,
+    isBackfilling: isCurrent ? (settled?.isBackfilling ?? false) : false,
+    refetch,
+  };
+}

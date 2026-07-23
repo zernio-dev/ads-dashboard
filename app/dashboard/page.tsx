@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { AccountPicker } from '@/components/dashboard/account-picker';
+import { ALL_ACCOUNTS, AccountPicker } from '@/components/dashboard/account-picker';
 import { AccountsPanel } from '@/components/dashboard/accounts-panel';
 import { AdDetailSheet } from '@/components/dashboard/ad-detail-sheet';
 import { BackfillBanner } from '@/components/dashboard/backfill-banner';
@@ -13,9 +13,9 @@ import { DateRangePicker } from '@/components/dashboard/date-range-picker';
 import { HeroStats } from '@/components/dashboard/hero-stats';
 import { TrendChart } from '@/components/dashboard/trend-chart';
 import { UpsellGate } from '@/components/dashboard/upsell-gate';
-import { RANGE_PRESETS, presetWindow, prevWindow } from '@/lib/date-range';
-import { sumRows, type Bucket } from '@/lib/metrics';
-import { useZernioQuery } from '@/lib/zernio/use-zernio-query';
+import { RANGE_PRESETS, presetWindow, prevWindow, type DateWindow } from '@/lib/date-range';
+import { mergeRows, sumRows, type Bucket } from '@/lib/metrics';
+import { useZernioQueries, useZernioQuery } from '@/lib/zernio/use-zernio-query';
 import {
   ADS_PLATFORMS,
   type AccountsResponse,
@@ -40,8 +40,22 @@ function SheetSection({
   );
 }
 
+function timelineRequests({
+  accountIds,
+  window,
+}: {
+  accountIds: string[];
+  window: DateWindow;
+}) {
+  if (accountIds.length === 0) return null;
+  return accountIds.map((id) => ({
+    path: 'v1/ads/timeline',
+    params: { accountId: id, fromDate: window.from, toDate: window.to },
+  }));
+}
+
 export default function DashboardPage() {
-  const [pickedAccountId, setPickedAccountId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<string>(ALL_ACCOUNTS);
   const [preset, setPreset] = useState('30');
   const [bucket, setBucket] = useState<Bucket>('day');
   const [compareOn, setCompareOn] = useState(false);
@@ -59,31 +73,43 @@ export default function DashboardPage() {
     [accountsQuery.data],
   );
 
-  const accountId = pickedAccountId ?? adsAccounts[0]?._id ?? null;
+  const selectedIds = useMemo(
+    () => (selection === ALL_ACCOUNTS ? adsAccounts.map((a) => a._id) : [selection]),
+    [selection, adsAccounts],
+  );
 
   const range = useMemo(() => presetWindow(preset), [preset]);
   const compareRange = useMemo(() => prevWindow(range), [range]);
   const periodLabel =
     RANGE_PRESETS.find((p) => p.value === preset)?.label.toLowerCase() ?? `last ${preset} days`;
 
-  const timelineQuery = useZernioQuery<TimelineResponse>(
-    accountId ? 'v1/ads/timeline' : null,
-    { accountId: accountId ?? undefined, fromDate: range.from, toDate: range.to },
+  const timelineQuery = useZernioQueries<TimelineResponse>(
+    timelineRequests({ accountIds: selectedIds, window: range }),
   );
-  const compareQuery = useZernioQuery<TimelineResponse>(
-    accountId && compareOn ? 'v1/ads/timeline' : null,
-    { accountId: accountId ?? undefined, fromDate: compareRange.from, toDate: compareRange.to },
+  const compareQuery = useZernioQueries<TimelineResponse>(
+    compareOn ? timelineRequests({ accountIds: selectedIds, window: compareRange }) : null,
   );
+  // The tree endpoint aggregates across all accessible accounts when
+  // accountId is omitted, so the unified view is a single call.
   const treeQuery = useZernioQuery<TreeResponse>(
-    accountId ? 'v1/ads/tree' : null,
+    selectedIds.length > 0 ? 'v1/ads/tree' : null,
     {
-      accountId: accountId ?? undefined,
+      accountId: selection === ALL_ACCOUNTS ? undefined : selection,
       fromDate: range.from,
       toDate: range.to,
       page,
       limit: 20,
       sort,
     },
+  );
+
+  const timelineRows = useMemo(
+    () => (timelineQuery.data ? mergeRows(timelineQuery.data.map((d) => d.rows ?? [])) : null),
+    [timelineQuery.data],
+  );
+  const compareRows = useMemo(
+    () => (compareQuery.data ? mergeRows(compareQuery.data.map((d) => d.rows ?? [])) : null),
+    [compareQuery.data],
   );
 
   const rateLimited = [accountsQuery, timelineQuery, compareQuery, treeQuery].find(
@@ -95,9 +121,8 @@ export default function DashboardPage() {
     }
   }, [rateLimited]);
 
-  const totals = timelineQuery.data ? sumRows(timelineQuery.data.rows) : null;
-  const compareTotals =
-    compareOn && compareQuery.data ? sumRows(compareQuery.data.rows) : null;
+  const totals = timelineRows ? sumRows(timelineRows) : null;
+  const compareTotals = compareOn && compareRows ? sumRows(compareRows) : null;
   const currency = treeQuery.data?.campaigns?.[0]?.currency ?? 'USD';
   const isBackfilling = timelineQuery.isBackfilling || treeQuery.isBackfilling;
   const adsAccessDenied = [timelineQuery, treeQuery].some((q) => q.error?.status === 403);
@@ -107,9 +132,9 @@ export default function DashboardPage() {
       <DashboardHeader>
         <AccountPicker
           accounts={adsAccounts}
-          value={accountId}
+          value={selection}
           onChange={(id) => {
-            setPickedAccountId(id);
+            setSelection(id);
             setPage(1);
           }}
         />
@@ -170,8 +195,8 @@ export default function DashboardPage() {
               {!timelineQuery.error && (
                 <SheetSection>
                   <TrendChart
-                    rows={timelineQuery.data?.rows ?? null}
-                    compareRows={compareOn ? (compareQuery.data?.rows ?? null) : null}
+                    rows={timelineRows}
+                    compareRows={compareOn ? compareRows : null}
                     bucket={bucket}
                     currency={currency}
                     isLoading={timelineQuery.isLoading}

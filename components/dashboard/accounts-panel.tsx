@@ -1,6 +1,7 @@
 'use client';
 
-import { PLATFORM_LABELS, type AdAccount } from '@/lib/zernio/types';
+import { PlatformIcon } from '@/components/platform-icon';
+import type { AdAccount } from '@/lib/zernio/types';
 
 export function AccountsPanel({ accounts }: { accounts: AdAccount[] }) {
   return (
@@ -12,20 +13,18 @@ export function AccountsPanel({ accounts }: { accounts: AdAccount[] }) {
         {accounts.map((a) => (
           <div
             key={a._id}
-            className="flex items-center gap-2 rounded-xl border border-cream-muted bg-white px-3 py-2"
+            className="flex items-center gap-2.5 rounded-xl border border-cream-muted bg-white px-3 py-2"
           >
+            <PlatformIcon platform={a.platform} className="size-4" />
+            <span className="text-sm font-medium text-charcoal">
+              {a.displayName || a.username || a._id}
+            </span>
             <span
               className={`size-2 shrink-0 rounded-full ${
                 a.isActive === false ? 'bg-coral' : 'bg-emerald-500'
               }`}
               title={a.isActive === false ? 'Needs reconnection' : 'Connected'}
             />
-            <span className="text-sm font-medium text-charcoal">
-              {a.displayName || a.username || a._id}
-            </span>
-            <span className="font-mono text-[11px] text-charcoal-muted">
-              {PLATFORM_LABELS[a.platform] ?? a.platform}
-            </span>
           </div>
         ))}
         {accounts.length === 0 && (
