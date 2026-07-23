@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { HideAmountsToggle } from '@/components/dashboard/hide-amounts';
 import { clearStoredKey, getStoredKey } from '@/lib/zernio/key-store';
 
 export function DashboardHeader({ children }: { children?: React.ReactNode }) {
@@ -14,6 +15,7 @@ export function DashboardHeader({ children }: { children?: React.ReactNode }) {
         ads dashboard
       </span>
       <div className="ml-auto flex flex-wrap items-center gap-2">
+        <HideAmountsToggle />
         {children}
         {hasBrowserKey && (
           <Button

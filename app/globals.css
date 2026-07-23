@@ -108,3 +108,19 @@
     @apply font-sans;
   }
 }
+
+/* Privacy mode for screen sharing: the eye toggle sets `.amounts-hidden` on
+   <body> (covers portaled drawers too), blurring every metric figure (all
+   values render with tabular-nums) plus chart Y-axis values and tooltips.
+   Hover a value to peek. */
+.amounts-hidden :is(
+    .tabular-nums,
+    .recharts-yAxis .recharts-cartesian-axis-tick-value,
+    .recharts-tooltip-wrapper
+  ) {
+  filter: blur(7px);
+  transition: filter 0.1s ease;
+}
+.amounts-hidden .tabular-nums:hover {
+  filter: none;
+}
