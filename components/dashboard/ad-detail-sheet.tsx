@@ -22,9 +22,11 @@ import {
 
 function MetricCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-cream-muted p-3">
-      <p className="font-mono text-[11px] font-bold uppercase tracking-wide text-charcoal-muted">{label}</p>
-      <p className="text-sm font-semibold tabular-nums text-charcoal">{value}</p>
+    <div className="min-w-0 space-y-0.5">
+      <p className="truncate font-mono text-[11px] font-bold uppercase tracking-wide text-charcoal-muted">
+        {label}
+      </p>
+      <p className="text-lg font-semibold tabular-nums text-charcoal">{value}</p>
     </div>
   );
 }
@@ -50,7 +52,7 @@ function AdMetricsGrid({ metrics, currency }: { metrics: AdMetrics; currency: st
       ]
     : [];
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl bg-cream/60 p-4 sm:grid-cols-3">
       {[...cells, ...videoCells].map((c) => (
         <MetricCell key={c.label} label={c.label} value={c.value} />
       ))}
