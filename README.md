@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ads Dashboard
 
-## Getting Started
+The open-source ads reporting dashboard for the [Zernio API](https://zernio.com). Paste your API key and see spend, performance, campaigns, and creatives across every ad platform you run through Zernio (Meta, Google, TikTok, LinkedIn, Pinterest, X).
 
-First, run the development server:
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fzernio-dev%2Fads-dashboard)
+
+## What you get
+
+- **Overview**: spend, impressions, clicks, conversions, CTR, CPC, CPM, and ROAS for any date range, with a previous-period comparison.
+- **Trends**: daily, weekly, or monthly time series for any metric.
+- **Campaigns**: sortable campaign table with drill-down into ad sets and individual ads.
+- **Ad detail**: per-ad metrics (including video funnel), creative, and the platform's own ad preview.
+- **Accounts**: connection health for every ad account.
+
+## Quickstart
 
 ```bash
+git clone https://github.com/zernio-dev/ads-dashboard
+cd ads-dashboard
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000 and paste your Zernio API key. You can create one in your Zernio settings.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Self-host mode
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Set the key in the environment instead and the connect screen is skipped:
 
-## Learn More
+```bash
+cp .env.example .env.local
+# put your key in ZERNIO_API_KEY
+```
 
-To learn more about Next.js, take a look at the following resources:
+## How it works
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+There is no database and no server-side state. The browser stores your API key in `localStorage` and sends it with each request to a small proxy route in this app, which forwards the call to the Zernio API:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+Browser (key in localStorage)
+   -> GET /api/zernio/v1/ads/...   (key in x-zernio-key header)
+      -> https://zernio.com/api/v1/ads/...   (key as Bearer token)
+```
 
-## Deploy on Vercel
+The proxy ([app/api/zernio/[...path]/route.ts](app/api/zernio/%5B...path%5D/route.ts)) is deliberately restrictive:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **GET only.** The dashboard reads data; it can never modify your campaigns.
+- **Allowlisted paths only**: `/v1/accounts` and `/v1/ads/*`. Nothing else is forwarded.
+- **Stateless.** The key is never logged or persisted server-side.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## API endpoints used
+
+| Endpoint | Used for |
+|----------|----------|
+| `GET /v1/accounts` | Account picker, connection status |
+| `GET /v1/ads/timeline` | Overview totals and trend chart |
+| `GET /v1/ads/tree` | Campaign > ad set > ad table |
+| `GET /v1/ads/{adId}` | Ad detail |
+| `GET /v1/ads/{adId}/preview` | Platform ad preview (Meta) |
+
+See the [Zernio API docs](https://zernio.com/docs) for the full Ads API.
+
+## Environment variables
+
+All optional:
+
+| Variable | Purpose |
+|----------|---------|
+| `ZERNIO_API_KEY` | Self-host mode: use this key for all requests and skip the connect screen |
+| `ZERNIO_API_BASE` | Override the API base URL (default `https://zernio.com/api`) |
+
+## Development
+
+```bash
+npm run dev    # start the dev server
+npm test       # run unit tests (vitest)
+npm run lint   # eslint
+npm run build  # production build
+```
+
+## License
+
+[MIT](LICENSE)
