@@ -15,7 +15,9 @@ import { useZernioQuery } from '@/lib/zernio/use-zernio-query';
 import {
   PLATFORM_LABELS,
   type AdDetail,
+  type AdMetrics,
   type AdPreviewsResponse,
+  type TreeAd,
 } from '@/lib/zernio/types';
 
 function MetricCell({ label, value }: { label: string; value: string }) {
@@ -27,8 +29,8 @@ function MetricCell({ label, value }: { label: string; value: string }) {
   );
 }
 
-function AdMetricsGrid({ ad, currency }: { ad: AdDetail; currency: string }) {
-  const m = ad.metrics ?? {};
+function AdMetricsGrid({ metrics, currency }: { metrics: AdMetrics; currency: string }) {
+  const m = metrics;
   const cells = [
     { label: 'Spend', value: fmtCurrency(m.spend ?? 0, currency) },
     { label: 'Impressions', value: fmtCompact(m.impressions ?? 0) },
@@ -112,19 +114,27 @@ function PreviewPane({ adId }: { adId: string }) {
 }
 
 export function AdDetailSheet({
-  adId,
+  treeAd,
   currency,
   onClose,
 }: {
-  adId: string | null;
+  /** The tree node the drawer was opened from. Its metrics are the
+   *  date-range-scoped Tinybird numbers the table showed; the detail fetch
+   *  only carries the ad doc's cached lifetime metrics, which can be stale
+   *  or empty, so the tree metrics win. */
+  treeAd: TreeAd | null;
   currency: string;
   onClose: () => void;
 }) {
+  const adId = treeAd?._id ?? null;
   // The endpoint wraps the payload: { ad: {...} }
   const { data, error, isLoading } = useZernioQuery<{ ad: AdDetail }>(
     adId ? `v1/ads/${adId}` : null,
   );
   const ad = data?.ad ?? null;
+  const metrics = treeAd?.metrics && Object.keys(treeAd.metrics).length > 0
+    ? treeAd.metrics
+    : (ad?.metrics ?? {});
 
   return (
     <Sheet open={!!adId} onOpenChange={(open) => !open && onClose()}>
@@ -151,7 +161,7 @@ export function AdDetailSheet({
               </SheetDescription>
             </SheetHeader>
             <div className="space-y-5 px-4 pb-8">
-              <AdMetricsGrid ad={ad} currency={currency} />
+              <AdMetricsGrid metrics={metrics} currency={currency} />
               <Tabs defaultValue="creative">
                 <TabsList>
                   <TabsTrigger value="creative">Creative</TabsTrigger>

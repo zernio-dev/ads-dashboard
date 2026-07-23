@@ -23,6 +23,7 @@ import {
   type AccountsResponse,
   type TimelineResponse,
   type TimelineRow,
+  type TreeAd,
   type TreeCampaign,
   type TreeResponse,
 } from '@/lib/zernio/types';
@@ -65,7 +66,7 @@ export default function DashboardPage() {
   const [sort, setSort] = useState<TreeSort>('spend_desc');
   const [page, setPage] = useState(1);
   const [drillCampaign, setDrillCampaign] = useState<TreeCampaign | null>(null);
-  const [detailAdId, setDetailAdId] = useState<string | null>(null);
+  const [detailAd, setDetailAd] = useState<TreeAd | null>(null);
 
   const [currencyPick, setCurrencyPick] = useState<string | null>(null);
 
@@ -367,9 +368,9 @@ export default function DashboardPage() {
       <CampaignDrillSheet
         campaign={drillCampaign}
         onClose={() => setDrillCampaign(null)}
-        onAdClick={(ad) => setDetailAdId(ad._id)}
+        onAdClick={setDetailAd}
       />
-      <AdDetailSheet adId={detailAdId} currency={currency} onClose={() => setDetailAdId(null)} />
+      <AdDetailSheet treeAd={detailAd} currency={currency} onClose={() => setDetailAd(null)} />
     </div>
   );
 }
