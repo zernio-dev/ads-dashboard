@@ -4,7 +4,7 @@ The open-source ads reporting dashboard for the [Zernio API](https://zernio.com)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fzernio-dev%2Fads-dashboard)
 
-![Zernio Ads Dashboard](https://cdn.jsdelivr.net/gh/zernio-dev/ads-dashboard@main/assets/screenshot.png)
+![Zernio Ads Dashboard](assets/screenshot.png)
 
 ## What you get
 
