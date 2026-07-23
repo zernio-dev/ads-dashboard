@@ -19,6 +19,7 @@ import { useZernioQueries, useZernioQuery } from '@/lib/zernio/use-zernio-query'
 import {
   ADS_PLATFORMS,
   PLATFORM_SERIES,
+  POSTING_ADS_FAMILY,
   type AccountsResponse,
   type TimelineResponse,
   type TimelineRow,
@@ -66,35 +67,21 @@ export default function DashboardPage() {
   const [drillCampaign, setDrillCampaign] = useState<TreeCampaign | null>(null);
   const [detailAdId, setDetailAdId] = useState<string | null>(null);
 
-  const accountsQuery = useZernioQuery<AccountsResponse>('v1/accounts');
-  const adsAccounts = useMemo(
-    () =>
-      (accountsQuery.data?.accounts ?? []).filter((a) =>
-        (ADS_PLATFORMS as readonly string[]).includes(a.platform),
-      ),
-    [accountsQuery.data],
-  );
+  const [currencyPick, setCurrencyPick] = useState<string | null>(null);
 
-  const selectedIds = useMemo(
-    () => (selection === ALL_ACCOUNTS ? adsAccounts.map((a) => a._id) : [selection]),
-    [selection, adsAccounts],
-  );
+  const accountsQuery = useZernioQuery<AccountsResponse>('v1/accounts');
 
   const range = useMemo(() => presetWindow(preset), [preset]);
   const compareRange = useMemo(() => prevWindow(range), [range]);
   const periodLabel =
     RANGE_PRESETS.find((p) => p.value === preset)?.label.toLowerCase() ?? `last ${preset} days`;
 
-  const timelineQuery = useZernioQueries<TimelineResponse>(
-    timelineRequests({ accountIds: selectedIds, window: range }),
-  );
-  const compareQuery = useZernioQueries<TimelineResponse>(
-    compareOn ? timelineRequests({ accountIds: selectedIds, window: compareRange }) : null,
-  );
   // The tree endpoint aggregates across all accessible accounts when
-  // accountId is omitted, so the unified view is a single call.
+  // accountId is omitted. Beyond feeding the campaigns table, the unified
+  // response drives account discovery (which accounts actually carry ads)
+  // and per-account currency detection.
   const treeQuery = useZernioQuery<TreeResponse>(
-    selectedIds.length > 0 ? 'v1/ads/tree' : null,
+    accountsQuery.data ? 'v1/ads/tree' : null,
     {
       accountId: selection === ALL_ACCOUNTS ? undefined : selection,
       fromDate: range.from,
@@ -105,14 +92,87 @@ export default function DashboardPage() {
     },
   );
 
+  // Ads-bearing accounts: every ads-platform account, plus posting accounts
+  // that appear in the campaign tree WITHOUT an ads sibling of the same
+  // family connected (else the API's sibling expansion would double-count).
+  const adsAccounts = useMemo(() => {
+    const all = accountsQuery.data?.accounts ?? [];
+    const adsPlatformAccounts = all.filter((a) =>
+      (ADS_PLATFORMS as readonly string[]).includes(a.platform),
+    );
+    const presentFamilies = new Set(adsPlatformAccounts.map((a) => a.platform));
+    const treeAccountIds = new Set(
+      (treeQuery.data?.campaigns ?? []).map((c) => c.accountId).filter(Boolean),
+    );
+    const postingWithAds = all.filter((a) => {
+      const family = POSTING_ADS_FAMILY[a.platform];
+      return family && !presentFamilies.has(family) && treeAccountIds.has(a._id);
+    });
+    return [...adsPlatformAccounts, ...postingWithAds];
+  }, [accountsQuery.data, treeQuery.data]);
+
+  const selectedIds = useMemo(
+    () => (selection === ALL_ACCOUNTS ? adsAccounts.map((a) => a._id) : [selection]),
+    [selection, adsAccounts],
+  );
+
+  const timelineQuery = useZernioQueries<TimelineResponse>(
+    timelineRequests({ accountIds: selectedIds, window: range }),
+  );
+  const compareQuery = useZernioQueries<TimelineResponse>(
+    compareOn ? timelineRequests({ accountIds: selectedIds, window: compareRange }) : null,
+  );
+
+  // No FX conversion: when accounts run in different currencies the view is
+  // scoped to one currency at a time (a chip toggle appears), never a
+  // nominal cross-currency sum. Accounts whose currency is unknown (no
+  // campaigns on this tree page) ride with the dominant group.
+  const currencyScope = useMemo(() => {
+    const currencyByAccount = new Map<string, string>();
+    const spendByCurrency = new Map<string, number>();
+    for (const c of treeQuery.data?.campaigns ?? []) {
+      if (!c.accountId || !c.currency) continue;
+      if (!currencyByAccount.has(c.accountId)) currencyByAccount.set(c.accountId, c.currency);
+      spendByCurrency.set(
+        c.currency,
+        (spendByCurrency.get(c.currency) ?? 0) + (c.metrics?.spend ?? 0),
+      );
+    }
+    const currencies = [...spendByCurrency.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([currency]) => currency);
+    const dominant = currencies[0] ?? 'USD';
+    const active = currencyPick && currencies.includes(currencyPick) ? currencyPick : dominant;
+    const scopedIds = selectedIds.filter((id) => {
+      const accountCurrency = currencyByAccount.get(id);
+      return accountCurrency ? accountCurrency === active : active === dominant;
+    });
+    return { currencies, currency: active, scopedIds };
+  }, [treeQuery.data, currencyPick, selectedIds]);
+  const { currency, currencies } = currencyScope;
+  const isMixedCurrency = currencies.length > 1;
+
+  const scopedRowSets = useMemo(() => {
+    if (!timelineQuery.data) return null;
+    const scoped = new Set(currencyScope.scopedIds);
+    return selectedIds
+      .map((id, i) => (scoped.has(id) ? (timelineQuery.data?.[i]?.rows ?? []) : null))
+      .filter((rows): rows is TimelineRow[] => rows !== null);
+  }, [timelineQuery.data, selectedIds, currencyScope.scopedIds]);
+
   const timelineRows = useMemo(
-    () => (timelineQuery.data ? mergeRows(timelineQuery.data.map((d) => d.rows ?? [])) : null),
-    [timelineQuery.data],
+    () => (scopedRowSets ? mergeRows(scopedRowSets) : null),
+    [scopedRowSets],
   );
-  const compareRows = useMemo(
-    () => (compareQuery.data ? mergeRows(compareQuery.data.map((d) => d.rows ?? [])) : null),
-    [compareQuery.data],
-  );
+  const compareRows = useMemo(() => {
+    if (!compareQuery.data) return null;
+    const scoped = new Set(currencyScope.scopedIds);
+    return mergeRows(
+      selectedIds
+        .map((id, i) => (scoped.has(id) ? (compareQuery.data?.[i]?.rows ?? []) : null))
+        .filter((rows): rows is TimelineRow[] => rows !== null),
+    );
+  }, [compareQuery.data, selectedIds, currencyScope.scopedIds]);
 
   // Chart series: one line per platform in the unified view (mirrors the
   // internal ads dashboard), a single coral series otherwise.
@@ -121,39 +181,28 @@ export default function DashboardPage() {
     if (selection !== ALL_ACCOUNTS) {
       return [{ key: 'value', label: 'Current period', color: '#eb3514', rows: timelineRows }];
     }
+    const scoped = new Set(currencyScope.scopedIds);
     const byPlatform = new Map<string, TimelineRow[][]>();
     selectedIds.forEach((id, i) => {
+      if (!scoped.has(id)) return;
       const platform = adsAccounts.find((a) => a._id === id)?.platform;
       const rows = timelineQuery.data?.[i]?.rows;
       if (!platform || !rows) return;
-      byPlatform.set(platform, [...(byPlatform.get(platform) ?? []), rows]);
+      const familyKey = PLATFORM_SERIES[platform]?.label ?? platform;
+      byPlatform.set(familyKey, [...(byPlatform.get(familyKey) ?? []), rows]);
     });
-    const series = [...byPlatform.entries()].map(([platform, rowSets]) => ({
-      key: platform,
-      label: PLATFORM_SERIES[platform]?.label ?? platform,
-      color: PLATFORM_SERIES[platform]?.color ?? '#eb3514',
+    const series = [...byPlatform.entries()].map(([label, rowSets]) => ({
+      key: label,
+      label,
+      color:
+        Object.values(PLATFORM_SERIES).find((p) => p.label === label)?.color ?? '#eb3514',
       rows: mergeRows(rowSets),
     }));
     if (series.length <= 1) {
       return [{ key: 'value', label: 'Current period', color: '#eb3514', rows: timelineRows }];
     }
     return series;
-  }, [timelineQuery.data, timelineRows, selection, selectedIds, adsAccounts]);
-
-  // No FX normalization: totals are summed in each account's native currency.
-  // Label with the dominant-by-spend currency and flag when they're mixed.
-  const currencyInfo = useMemo(() => {
-    const bySpend = new Map<string, number>();
-    for (const c of treeQuery.data?.campaigns ?? []) {
-      if (!c.currency || !(c.metrics?.spend ?? 0)) continue;
-      bySpend.set(c.currency, (bySpend.get(c.currency) ?? 0) + (c.metrics?.spend ?? 0));
-    }
-    const sorted = [...bySpend.entries()].sort((a, b) => b[1] - a[1]);
-    return {
-      currency: sorted[0]?.[0] ?? treeQuery.data?.campaigns?.[0]?.currency ?? 'USD',
-      isMixed: sorted.length > 1,
-    };
-  }, [treeQuery.data]);
+  }, [timelineQuery.data, timelineRows, selection, selectedIds, adsAccounts, currencyScope.scopedIds]);
 
   const rateLimited = [accountsQuery, timelineQuery, compareQuery, treeQuery].find(
     (q) => q.error?.status === 429,
@@ -166,7 +215,6 @@ export default function DashboardPage() {
 
   const totals = timelineRows ? sumRows(timelineRows) : null;
   const compareTotals = compareOn && compareRows ? sumRows(compareRows) : null;
-  const { currency, isMixed: isMixedCurrency } = currencyInfo;
   const isBackfilling = timelineQuery.isBackfilling || treeQuery.isBackfilling;
   const adsAccessDenied = [timelineQuery, treeQuery].some((q) => q.error?.status === 403);
 
@@ -187,7 +235,7 @@ export default function DashboardPage() {
         <div className="rounded-[24px] border border-cream-muted bg-white">
           {adsAccessDenied ? (
             <UpsellGate />
-          ) : !accountsQuery.isLoading && adsAccounts.length === 0 ? (
+          ) : !accountsQuery.isLoading && !treeQuery.isLoading && adsAccounts.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-6 py-24 text-center">
               <span className="font-mono text-sm font-bold text-coral">NO AD ACCOUNTS</span>
               <p className="max-w-md text-base font-medium leading-6 text-charcoal-muted">
@@ -208,6 +256,25 @@ export default function DashboardPage() {
               <SheetSection first>
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
                   <span className="font-mono text-sm font-bold text-coral">PERFORMANCE</span>
+                  {isMixedCurrency && selection === ALL_ACCOUNTS && (
+                    <div className="flex overflow-hidden rounded-xl border border-cream-muted bg-white">
+                      {currencies.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          onClick={() => setCurrencyPick(c)}
+                          aria-pressed={currency === c}
+                          className={`px-3 py-1.5 font-mono text-xs transition-colors ${
+                            currency === c
+                              ? 'bg-charcoal text-white'
+                              : 'text-charcoal-muted hover:bg-cream'
+                          }`}
+                        >
+                          {c}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <DateRangePicker
                     preset={preset}
                     onPresetChange={(v) => {

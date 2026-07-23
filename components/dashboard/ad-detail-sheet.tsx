@@ -120,11 +120,15 @@ export function AdDetailSheet({
   currency: string;
   onClose: () => void;
 }) {
-  const { data: ad, error, isLoading } = useZernioQuery<AdDetail>(adId ? `v1/ads/${adId}` : null);
+  // The endpoint wraps the payload: { ad: {...} }
+  const { data, error, isLoading } = useZernioQuery<{ ad: AdDetail }>(
+    adId ? `v1/ads/${adId}` : null,
+  );
+  const ad = data?.ad ?? null;
 
   return (
     <Sheet open={!!adId} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+      <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
         {isLoading && (
           <div className="space-y-3 p-4">
             <Skeleton className="h-8 w-2/3" />

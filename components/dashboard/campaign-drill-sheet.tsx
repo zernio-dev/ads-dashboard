@@ -39,7 +39,7 @@ export function CampaignDrillSheet({
   const currency = campaign?.currency ?? 'USD';
   return (
     <Sheet open={!!campaign} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+      <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
         {campaign && (
           <>
             <SheetHeader>

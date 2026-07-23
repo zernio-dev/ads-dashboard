@@ -75,7 +75,8 @@ export function HeroStats({
         )}
         {isMixedCurrency && (
           <p className="font-mono text-[11px] text-charcoal-muted">
-            Accounts use different currencies; totals are summed as-is and shown in {currency}.
+            Your accounts run in different currencies. This view covers {currency} accounts; use
+            the currency toggle to switch.
           </p>
         )}
       </div>

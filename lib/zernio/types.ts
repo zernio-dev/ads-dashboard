@@ -38,6 +38,29 @@ export const PLATFORM_SERIES: Record<string, { label: string; color: string }> =
   pinterestads: { label: 'Pinterest', color: '#E60023' },
   tiktokads: { label: 'TikTok', color: '#00A8B5' },
   xads: { label: 'X', color: '#b45309' },
+  facebook: { label: 'Meta', color: '#0081FB' },
+  instagram: { label: 'Meta', color: '#0081FB' },
+  google: { label: 'Google', color: '#1e8e3e' },
+  linkedin: { label: 'LinkedIn', color: '#4338ca' },
+  pinterest: { label: 'Pinterest', color: '#E60023' },
+  tiktok: { label: 'TikTok', color: '#00A8B5' },
+  twitter: { label: 'X', color: '#b45309' },
+};
+
+/**
+ * Ads can live under a POSTING account (e.g. LinkedIn ads on a `linkedin`
+ * account) with no dedicated ads-platform account. This maps posting
+ * platforms to their ads family so discovery can include them, and so a
+ * posting account is skipped when its ads sibling is already connected
+ * (the API sibling-expands linked pairs, which would double-count).
+ */
+export const POSTING_ADS_FAMILY: Record<string, AdsPlatform> = {
+  facebook: 'metaads',
+  instagram: 'metaads',
+  tiktok: 'tiktokads',
+  linkedin: 'linkedinads',
+  pinterest: 'pinterestads',
+  twitter: 'xads',
 };
 
 export type AdStatus =
@@ -138,6 +161,7 @@ export interface TreeCampaign {
   currency?: string | null;
   platformObjective?: string | null;
   platformAdAccountName?: string | null;
+  accountId?: string;
   metrics?: AdMetrics;
   adSets?: TreeAdSet[];
 }
