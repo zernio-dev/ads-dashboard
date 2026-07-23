@@ -70,7 +70,11 @@ export default function DashboardPage() {
 
   const [currencyPick, setCurrencyPick] = useState<string | null>(null);
 
-  const accountsQuery = useZernioQuery<AccountsResponse>('v1/accounts');
+  // includeOverLimit so the orphan filter below never drops campaigns of a
+  // real (merely over-plan-limit) account.
+  const accountsQuery = useZernioQuery<AccountsResponse>('v1/accounts', {
+    includeOverLimit: 'true',
+  });
 
   const range = useMemo(() => presetWindow(preset), [preset]);
   const compareRange = useMemo(() => prevWindow(range), [range]);
