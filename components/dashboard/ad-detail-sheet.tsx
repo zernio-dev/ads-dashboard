@@ -20,9 +20,9 @@ import {
 
 function MetricCell({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
-      <p className="text-xs text-neutral-500 dark:text-neutral-400">{label}</p>
-      <p className="text-sm font-semibold tabular-nums text-neutral-900 dark:text-white">{value}</p>
+    <div className="rounded-xl border border-cream-muted p-3">
+      <p className="font-mono text-[11px] font-bold uppercase tracking-wide text-charcoal-muted">{label}</p>
+      <p className="text-sm font-semibold tabular-nums text-charcoal">{value}</p>
     </div>
   );
 }
@@ -59,7 +59,7 @@ function AdMetricsGrid({ ad, currency }: { ad: AdDetail; currency: string }) {
 function CreativePane({ ad }: { ad: AdDetail }) {
   const creative = ad.creative;
   if (!creative) {
-    return <p className="text-sm text-neutral-500 dark:text-neutral-400">No creative data.</p>;
+    return <p className="text-sm text-charcoal-muted">No creative data.</p>;
   }
   const image = creative.imageUrl || creative.thumbnailUrl || creative.pinterestImageUrl;
   return (
@@ -69,7 +69,7 @@ function CreativePane({ ad }: { ad: AdDetail }) {
         <img src={image} alt="Ad creative" className="max-h-80 w-full rounded-lg object-contain" />
       )}
       {(creative.body || creative.googleHeadline) && (
-        <p className="whitespace-pre-wrap text-sm text-neutral-700 dark:text-neutral-300">
+        <p className="whitespace-pre-wrap text-sm text-charcoal">
           {creative.googleHeadline ? `${creative.googleHeadline}\n` : ''}
           {creative.body ?? creative.googleDescription ?? ''}
         </p>
@@ -79,7 +79,7 @@ function CreativePane({ ad }: { ad: AdDetail }) {
           href={creative.linkUrl}
           target="_blank"
           rel="noreferrer"
-          className="block truncate text-sm text-neutral-500 underline underline-offset-4 dark:text-neutral-400"
+          className="block truncate text-sm text-charcoal-muted underline underline-offset-4"
         >
           {creative.linkUrl}
         </a>
@@ -96,7 +96,7 @@ function PreviewPane({ adId }: { adId: string }) {
   const iframeHtml = data?.previews?.find((p) => p.html)?.html;
   if (error || !iframeHtml) {
     return (
-      <p className="text-sm text-neutral-500 dark:text-neutral-400">
+      <p className="text-sm text-charcoal-muted">
         No platform preview available for this ad.
       </p>
     );
@@ -132,7 +132,7 @@ export function AdDetailSheet({
           </div>
         )}
         {error && (
-          <p className="p-4 text-sm text-red-600 dark:text-red-400">{error.message}</p>
+          <p className="p-4 text-sm text-coral">{error.message}</p>
         )}
         {ad && (
           <>

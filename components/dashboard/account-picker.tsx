@@ -26,7 +26,7 @@ export function AccountPicker({
 }) {
   return (
     <Select value={value ?? undefined} onValueChange={onChange}>
-      <SelectTrigger className="w-56">
+      <SelectTrigger className="w-56 rounded-xl border-cream-muted bg-white font-mono text-xs">
         <SelectValue placeholder="Select ad account" />
       </SelectTrigger>
       <SelectContent>

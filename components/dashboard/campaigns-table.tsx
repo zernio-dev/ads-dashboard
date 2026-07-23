@@ -30,6 +30,9 @@ const SORT_OPTIONS: { value: TreeSort; label: string }[] = [
   { value: 'oldest', label: 'Oldest' },
 ];
 
+const HEAD_CLASS =
+  'font-mono text-[11px] font-bold uppercase tracking-wide text-charcoal-muted';
+
 export function CampaignsTable({
   campaigns,
   pagination,
@@ -52,16 +55,18 @@ export function CampaignsTable({
   const totalPages = pagination?.pages ?? 1;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-neutral-900 dark:text-white">Campaigns</h2>
+        <span className="font-mono text-xs font-bold uppercase tracking-wide text-charcoal-muted">
+          Campaigns
+        </span>
         <Select value={sort} onValueChange={(v) => onSortChange(v as TreeSort)}>
-          <SelectTrigger className="w-40" size="sm">
+          <SelectTrigger className="w-40 rounded-xl border-cream-muted bg-white font-mono text-xs" size="sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {SORT_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
+              <SelectItem key={o.value} value={o.value} className="font-mono text-xs">
                 {o.label}
               </SelectItem>
             ))}
@@ -69,32 +74,32 @@ export function CampaignsTable({
         </Select>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-neutral-200 dark:border-neutral-800">
+      <div className="overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Campaign</TableHead>
-              <TableHead className="text-right">Ads</TableHead>
-              <TableHead className="text-right">Spend</TableHead>
-              <TableHead className="text-right">Impressions</TableHead>
-              <TableHead className="text-right">Clicks</TableHead>
-              <TableHead className="text-right">CTR</TableHead>
-              <TableHead className="text-right">Conv.</TableHead>
-              <TableHead className="text-right">ROAS</TableHead>
+            <TableRow className="border-cream-muted hover:bg-transparent">
+              <TableHead className={HEAD_CLASS}>Campaign</TableHead>
+              <TableHead className={`${HEAD_CLASS} text-right`}>Ads</TableHead>
+              <TableHead className={`${HEAD_CLASS} text-right`}>Spend</TableHead>
+              <TableHead className={`${HEAD_CLASS} text-right`}>Impr.</TableHead>
+              <TableHead className={`${HEAD_CLASS} text-right`}>Clicks</TableHead>
+              <TableHead className={`${HEAD_CLASS} text-right`}>CTR</TableHead>
+              <TableHead className={`${HEAD_CLASS} text-right`}>Conv.</TableHead>
+              <TableHead className={`${HEAD_CLASS} text-right`}>ROAS</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading || !campaigns ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i}>
+                <TableRow key={i} className="border-cream-muted">
                   <TableCell colSpan={8}>
-                    <Skeleton className="h-6 w-full" />
+                    <Skeleton className="h-6 w-full bg-cream" />
                   </TableCell>
                 </TableRow>
               ))
             ) : campaigns.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} className="py-8 text-center text-neutral-500 dark:text-neutral-400">
+              <TableRow className="border-cream-muted">
+                <TableCell colSpan={8} className="py-10 text-center text-charcoal-muted">
                   No campaigns found for this account and period.
                 </TableCell>
               </TableRow>
@@ -105,37 +110,41 @@ export function CampaignsTable({
                 return (
                   <TableRow
                     key={`${c.platform}-${c.platformCampaignId}`}
-                    className="cursor-pointer"
+                    className="cursor-pointer border-cream-muted hover:bg-cream/60"
                     onClick={() => onCampaignClick(c)}
                   >
-                    <TableCell className="max-w-72">
+                    <TableCell className="max-w-72 py-3">
                       <div className="flex items-center gap-2">
-                        <span className="truncate font-medium text-neutral-900 dark:text-white">
+                        <span className="truncate font-medium text-charcoal">
                           {c.campaignName || 'Ungrouped'}
                         </span>
                         <StatusBadge status={c.status} />
                       </div>
-                      <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      <p className="font-mono text-[11px] text-charcoal-muted">
                         {PLATFORM_LABELS[c.platform ?? ''] ?? c.platform}
                         {c.platformAdAccountName ? ` · ${c.platformAdAccountName}` : ''}
-                        {c.reviewStatus === 'in_review' ? ' · In platform review' : ''}
+                        {c.reviewStatus === 'in_review' ? ' · in platform review' : ''}
                       </p>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{c.adCount ?? 0}</TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-right font-mono text-xs tabular-nums text-charcoal-muted">
+                      {c.adCount ?? 0}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-xs tabular-nums text-charcoal">
                       {fmtCurrency(m.spend ?? 0, currency)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-right font-mono text-xs tabular-nums text-charcoal-muted">
                       {fmtCompact(m.impressions ?? 0)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-right font-mono text-xs tabular-nums text-charcoal-muted">
                       {fmtCompact(m.clicks ?? 0)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{fmtPct(m.ctr ?? 0)}</TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-right font-mono text-xs tabular-nums text-charcoal-muted">
+                      {fmtPct(m.ctr ?? 0)}
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-xs tabular-nums text-charcoal-muted">
                       {fmtCompact(m.conversions ?? 0)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="text-right font-mono text-xs tabular-nums text-charcoal">
                       {(m.roas ?? 0).toFixed(2)}x
                     </TableCell>
                   </TableRow>
@@ -147,14 +156,15 @@ export function CampaignsTable({
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-end gap-2 text-sm text-neutral-500 dark:text-neutral-400">
+        <div className="flex items-center justify-end gap-2 font-mono text-xs text-charcoal-muted">
           <Button
             variant="outline"
             size="sm"
+            className="rounded-xl border-cream-muted bg-white font-mono text-xs"
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
           >
-            Previous
+            Prev
           </Button>
           <span className="tabular-nums">
             {page} / {totalPages}
@@ -162,6 +172,7 @@ export function CampaignsTable({
           <Button
             variant="outline"
             size="sm"
+            className="rounded-xl border-cream-muted bg-white font-mono text-xs"
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
           >

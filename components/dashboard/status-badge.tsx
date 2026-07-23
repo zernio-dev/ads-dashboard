@@ -1,32 +1,32 @@
-import { Badge } from '@/components/ui/badge';
 import type { AdStatus } from '@/lib/zernio/types';
 
 const STATUS_STYLES: Record<AdStatus, string> = {
-  active:
-    'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300 border-transparent',
-  paused:
-    'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-transparent',
-  pending_review:
-    'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-transparent',
-  rejected: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border-transparent',
-  error: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border-transparent',
-  completed:
-    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-transparent',
-  cancelled:
-    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-transparent',
+  active: 'bg-emerald-50 text-emerald-700',
+  paused: 'bg-amber-50 text-amber-700',
+  pending_review: 'bg-cream text-charcoal-muted',
+  rejected: 'bg-coral/10 text-coral',
+  error: 'bg-coral/10 text-coral',
+  completed: 'bg-cream text-charcoal-muted',
+  cancelled: 'bg-cream text-charcoal-muted',
 };
 
 const STATUS_LABELS: Record<AdStatus, string> = {
-  active: 'Active',
-  paused: 'Paused',
-  pending_review: 'In review',
-  rejected: 'Rejected',
-  error: 'Error',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
+  active: 'active',
+  paused: 'paused',
+  pending_review: 'in review',
+  rejected: 'rejected',
+  error: 'error',
+  completed: 'completed',
+  cancelled: 'cancelled',
 };
 
 export function StatusBadge({ status }: { status?: AdStatus }) {
   if (!status) return null;
-  return <Badge className={STATUS_STYLES[status]}>{STATUS_LABELS[status]}</Badge>;
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-medium ${STATUS_STYLES[status]}`}
+    >
+      {STATUS_LABELS[status]}
+    </span>
+  );
 }

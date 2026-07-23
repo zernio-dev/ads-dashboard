@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AccountPicker } from '@/components/dashboard/account-picker';
 import { AccountsPanel } from '@/components/dashboard/accounts-panel';
 import { AdDetailSheet } from '@/components/dashboard/ad-detail-sheet';
@@ -11,10 +10,10 @@ import { CampaignDrillSheet } from '@/components/dashboard/campaign-drill-sheet'
 import { CampaignsTable, type TreeSort } from '@/components/dashboard/campaigns-table';
 import { DashboardHeader } from '@/components/dashboard/header';
 import { DateRangePicker } from '@/components/dashboard/date-range-picker';
-import { OverviewCards } from '@/components/dashboard/overview-cards';
+import { HeroStats } from '@/components/dashboard/hero-stats';
 import { TrendChart } from '@/components/dashboard/trend-chart';
 import { UpsellGate } from '@/components/dashboard/upsell-gate';
-import { presetWindow, prevWindow } from '@/lib/date-range';
+import { RANGE_PRESETS, presetWindow, prevWindow } from '@/lib/date-range';
 import { sumRows, type Bucket } from '@/lib/metrics';
 import { useZernioQuery } from '@/lib/zernio/use-zernio-query';
 import {
@@ -24,6 +23,22 @@ import {
   type TreeCampaign,
   type TreeResponse,
 } from '@/lib/zernio/types';
+
+/* Section inside the report sheet: flush-stacked, top border as divider
+   (same pattern as the landing's SheetPanel rails). */
+function SheetSection({
+  first = false,
+  children,
+}: {
+  first?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={`px-6 py-8 sm:px-10 ${first ? '' : 'border-t border-cream-muted'}`}>
+      {children}
+    </section>
+  );
+}
 
 export default function DashboardPage() {
   const [pickedAccountId, setPickedAccountId] = useState<string | null>(null);
@@ -48,6 +63,8 @@ export default function DashboardPage() {
 
   const range = useMemo(() => presetWindow(preset), [preset]);
   const compareRange = useMemo(() => prevWindow(range), [range]);
+  const periodLabel =
+    RANGE_PRESETS.find((p) => p.value === preset)?.label.toLowerCase() ?? `last ${preset} days`;
 
   const timelineQuery = useZernioQuery<TimelineResponse>(
     accountId ? 'v1/ads/timeline' : null,
@@ -86,7 +103,7 @@ export default function DashboardPage() {
   const adsAccessDenied = [timelineQuery, treeQuery].some((q) => q.error?.status === 403);
 
   return (
-    <div className="flex min-h-screen flex-1 flex-col bg-neutral-50 dark:bg-neutral-950">
+    <div className="flex min-h-screen flex-1 flex-col bg-cream">
       <DashboardHeader>
         <AccountPicker
           accounts={adsAccounts}
@@ -98,32 +115,18 @@ export default function DashboardPage() {
         />
       </DashboardHeader>
 
-      {adsAccessDenied ? (
-        <UpsellGate />
-      ) : (
-        <main className="mx-auto w-full max-w-6xl flex-1 space-y-4 px-4 py-6">
-          <DateRangePicker
-            preset={preset}
-            onPresetChange={(v) => {
-              setPreset(v);
-              setPage(1);
-            }}
-            bucket={bucket}
-            onBucketChange={setBucket}
-            compareOn={compareOn}
-            onCompareChange={setCompareOn}
-          />
-
-          {isBackfilling && <BackfillBanner />}
-
-          {!accountsQuery.isLoading && adsAccounts.length === 0 ? (
-            <div className="py-12 text-center text-neutral-500 dark:text-neutral-400">
-              <p className="font-medium">No ad accounts connected</p>
-              <p className="mt-1 text-sm">
+      <main className="mx-auto w-full max-w-[1080px] flex-1 px-6 pb-16 lg:px-8">
+        <div className="rounded-[24px] border border-cream-muted bg-white">
+          {adsAccessDenied ? (
+            <UpsellGate />
+          ) : !accountsQuery.isLoading && adsAccounts.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 px-6 py-24 text-center">
+              <span className="font-mono text-sm font-bold text-coral">NO AD ACCOUNTS</span>
+              <p className="max-w-md text-base font-medium leading-6 text-charcoal-muted">
                 Connect an ad platform in your{' '}
                 <a
                   href="https://zernio.com/dashboard"
-                  className="underline underline-offset-4"
+                  className="text-charcoal underline underline-offset-4"
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -133,23 +136,39 @@ export default function DashboardPage() {
               </p>
             </div>
           ) : (
-            <Tabs defaultValue="overview">
-              <TabsList>
-                <TabsTrigger value="overview">Overview</TabsTrigger>
-                <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
-                <TabsTrigger value="accounts">Accounts</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="overview" className="space-y-4 pt-3">
-                <OverviewCards
-                  totals={totals}
-                  compareTotals={compareTotals}
-                  currency={currency}
-                  isLoading={timelineQuery.isLoading}
-                />
+            <>
+              <SheetSection first>
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-8">
+                  <span className="font-mono text-sm font-bold text-coral">PERFORMANCE</span>
+                  <DateRangePicker
+                    preset={preset}
+                    onPresetChange={(v) => {
+                      setPreset(v);
+                      setPage(1);
+                    }}
+                    bucket={bucket}
+                    onBucketChange={setBucket}
+                    compareOn={compareOn}
+                    onCompareChange={setCompareOn}
+                  />
+                </div>
                 {timelineQuery.error ? (
-                  <ErrorCard message={timelineQuery.error.message} onRetry={timelineQuery.refetch} />
+                  <ErrorNote message={timelineQuery.error.message} onRetry={timelineQuery.refetch} />
                 ) : (
+                  <HeroStats
+                    totals={totals}
+                    compareTotals={compareTotals}
+                    currency={currency}
+                    periodLabel={periodLabel}
+                    isLoading={timelineQuery.isLoading}
+                  />
+                )}
+              </SheetSection>
+
+              {isBackfilling && <BackfillBanner />}
+
+              {!timelineQuery.error && (
+                <SheetSection>
                   <TrendChart
                     rows={timelineQuery.data?.rows ?? null}
                     compareRows={compareOn ? (compareQuery.data?.rows ?? null) : null}
@@ -157,12 +176,12 @@ export default function DashboardPage() {
                     currency={currency}
                     isLoading={timelineQuery.isLoading}
                   />
-                )}
-              </TabsContent>
+                </SheetSection>
+              )}
 
-              <TabsContent value="campaigns" className="pt-3">
+              <SheetSection>
                 {treeQuery.error ? (
-                  <ErrorCard message={treeQuery.error.message} onRetry={treeQuery.refetch} />
+                  <ErrorNote message={treeQuery.error.message} onRetry={treeQuery.refetch} />
                 ) : (
                   <CampaignsTable
                     campaigns={treeQuery.data?.campaigns ?? null}
@@ -178,15 +197,36 @@ export default function DashboardPage() {
                     isLoading={treeQuery.isLoading}
                   />
                 )}
-              </TabsContent>
+              </SheetSection>
 
-              <TabsContent value="accounts" className="pt-3">
+              <SheetSection>
                 <AccountsPanel accounts={adsAccounts} />
-              </TabsContent>
-            </Tabs>
+              </SheetSection>
+            </>
           )}
-        </main>
-      )}
+        </div>
+
+        <p className="pt-6 text-center font-mono text-xs text-charcoal-muted">
+          Open source ·{' '}
+          <a
+            href="https://github.com/zernio-dev/ads-dashboard"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-4 hover:text-charcoal"
+          >
+            GitHub
+          </a>{' '}
+          · Built on the{' '}
+          <a
+            href="https://zernio.com/docs"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-4 hover:text-charcoal"
+          >
+            Zernio Ads API
+          </a>
+        </p>
+      </main>
 
       <CampaignDrillSheet
         campaign={drillCampaign}
@@ -198,14 +238,14 @@ export default function DashboardPage() {
   );
 }
 
-function ErrorCard({ message, onRetry }: { message: string; onRetry: () => void }) {
+function ErrorNote({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-6 text-center dark:border-red-900 dark:bg-red-950">
-      <p className="text-sm text-red-700 dark:text-red-300">{message}</p>
+    <div className="rounded-xl border border-coral-muted bg-coral/5 px-4 py-6 text-center">
+      <p className="text-sm font-medium text-coral">{message}</p>
       <button
         type="button"
         onClick={onRetry}
-        className="mt-2 text-sm font-medium text-red-800 underline underline-offset-4 dark:text-red-200"
+        className="mt-2 font-mono text-xs text-charcoal underline underline-offset-4"
       >
         Retry
       </button>

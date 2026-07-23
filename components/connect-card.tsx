@@ -1,9 +1,9 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { zernioGet, ZernioApiError } from '@/lib/zernio/client';
 import { setStoredKey } from '@/lib/zernio/key-store';
@@ -37,78 +37,83 @@ export function ConnectCard() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-50 p-4 dark:bg-neutral-950">
-      <div className="w-full max-w-md space-y-6">
-        <div className="space-y-2 text-center">
-          <h1 className="text-3xl font-semibold tracking-tight text-neutral-900 dark:text-white">
-            Ads Dashboard
+    <main className="flex min-h-screen flex-1 flex-col bg-cream">
+      <div className="mx-auto flex w-full max-w-[1080px] flex-1 flex-col items-center justify-center px-6 py-16">
+        <div className="flex w-full max-w-xl flex-col items-center gap-5 text-center">
+          <Image src="/mark-primary.svg" alt="Zernio" width={40} height={41} priority />
+          <span className="font-mono text-sm font-bold text-coral">OPEN-SOURCE ADS DASHBOARD</span>
+          <h1 className="text-[2.5rem] font-semibold leading-[1.08] tracking-[-0.035em] text-charcoal sm:text-[3.25rem]">
+            All your ads.
+            <br />
+            One dashboard.
           </h1>
-          <p className="text-neutral-600 dark:text-neutral-400">
-            The open-source ads reporting dashboard for the{' '}
+          <p className="mx-auto max-w-md text-base font-medium leading-6 text-charcoal-muted">
+            Spend, performance, and campaigns across Meta, Google, TikTok, LinkedIn, Pinterest, and
+            X. Powered by the{' '}
             <a
               href="https://zernio.com"
-              className="font-medium underline underline-offset-4"
               target="_blank"
               rel="noreferrer"
+              className="text-charcoal underline underline-offset-4"
             >
               Zernio API
             </a>
-            . Spend, performance, and campaigns across every platform you run ads on.
+            .
           </p>
-        </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Connect your account</CardTitle>
-            <CardDescription>
-              Paste your Zernio API key. You can create one in your{' '}
-              <a
-                href="https://zernio.com/dashboard/settings"
-                className="underline underline-offset-4"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Zernio settings
-              </a>
-              .
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void connect();
-              }}
-            >
-              <Input
-                type="password"
-                placeholder="Your API key"
-                value={key}
-                onChange={(e) => setKey(e.target.value)}
-                autoFocus
-              />
-              <Button type="submit" disabled={isConnecting || !key.trim()}>
-                {isConnecting ? 'Connecting…' : 'Connect'}
-              </Button>
-            </form>
-            {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
-          </CardContent>
-        </Card>
-
-        <p className="text-center text-xs text-neutral-500 dark:text-neutral-400">
-          Your key is stored in your browser only and sent to Zernio through a stateless proxy.{' '}
-          <a
-            href="https://github.com/zernio-dev/ads-dashboard"
-            className="underline underline-offset-4"
-            target="_blank"
-            rel="noreferrer"
+          <form
+            className="mt-2 flex w-full max-w-md flex-col gap-2 sm:flex-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void connect();
+            }}
           >
-            Read the code
-          </a>
-          .
-        </p>
+            <Input
+              type="password"
+              placeholder="Paste your Zernio API key"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              autoFocus
+              className="h-12 rounded-xl border-cream-muted bg-white px-4 text-base"
+            />
+            <Button
+              type="submit"
+              disabled={isConnecting || !key.trim()}
+              className="h-12 rounded-xl bg-coral px-5 text-base font-medium text-white hover:bg-coral/90"
+            >
+              {isConnecting ? 'Connecting…' : 'Connect'}
+            </Button>
+          </form>
+          {error && <p className="text-sm font-medium text-coral">{error}</p>}
+
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-mono text-xs text-charcoal-muted">
+            <span>Key stays in your browser</span>
+            <span aria-hidden>·</span>
+            <span>Read-only</span>
+            <span aria-hidden>·</span>
+            <a
+              href="https://github.com/zernio-dev/ads-dashboard"
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-4 hover:text-charcoal"
+            >
+              Read the code
+            </a>
+          </div>
+        </div>
       </div>
+
+      <footer className="pb-6 text-center font-mono text-xs text-charcoal-muted">
+        Get an API key in your{' '}
+        <a
+          href="https://zernio.com/dashboard/settings"
+          target="_blank"
+          rel="noreferrer"
+          className="underline underline-offset-4 hover:text-charcoal"
+        >
+          Zernio settings
+        </a>
+      </footer>
     </main>
   );
 }

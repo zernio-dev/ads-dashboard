@@ -29,7 +29,7 @@ export default function Home() {
   }, [router]);
 
   if (!showConnect) {
-    return <main className="min-h-screen flex-1 bg-neutral-50 dark:bg-neutral-950" />;
+    return <main className="min-h-screen flex-1 bg-cream" />;
   }
   return <ConnectCard />;
 }

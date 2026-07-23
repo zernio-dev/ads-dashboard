@@ -2,9 +2,9 @@ import { Loader2 } from 'lucide-react';
 
 export function BackfillBanner() {
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300">
-      <Loader2 className="size-4 animate-spin" />
-      Zernio is syncing your ads history. This view will refresh automatically.
+    <div className="flex items-center gap-2 border-t border-cream-muted bg-cream px-6 py-3 font-mono text-xs text-charcoal-muted sm:px-10">
+      <Loader2 className="size-3.5 animate-spin text-coral" />
+      Syncing your ads history. This view refreshes automatically.
     </div>
   );
 }

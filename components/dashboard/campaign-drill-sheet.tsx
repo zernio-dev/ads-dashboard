@@ -20,7 +20,7 @@ import {
 function MetricsInline({ metrics, currency }: { metrics?: AdMetrics; currency: string }) {
   const m = metrics ?? {};
   return (
-    <p className="text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
+    <p className="text-xs tabular-nums text-charcoal-muted">
       {fmtCurrency(m.spend ?? 0, currency)} · {fmtCompact(m.impressions ?? 0)} impr ·{' '}
       {fmtCompact(m.clicks ?? 0)} clicks · {fmtPct(m.ctr ?? 0)} CTR
     </p>
@@ -62,7 +62,7 @@ export function CampaignDrillSheet({
               {(campaign.adSets ?? []).map((adSet) => (
                 <div key={adSet.platformAdSetId ?? 'ungrouped'} className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <h3 className="font-medium text-neutral-900 dark:text-white">
+                    <h3 className="font-medium text-charcoal">
                       {adSet.adSetName || 'Ungrouped ad set'}
                     </h3>
                     <StatusBadge status={adSet.status} />
@@ -74,7 +74,7 @@ export function CampaignDrillSheet({
                         key={ad._id}
                         type="button"
                         onClick={() => onAdClick(ad)}
-                        className="flex w-full items-center gap-3 rounded-lg border border-neutral-200 p-2 text-left hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900"
+                        className="flex w-full items-center gap-3 rounded-xl border border-cream-muted p-2 text-left transition-colors hover:bg-cream/60"
                       >
                         {ad.creative?.thumbnailUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element -- remote ad CDN thumbnails have unknown hosts
@@ -84,10 +84,10 @@ export function CampaignDrillSheet({
                             className="size-10 shrink-0 rounded object-cover"
                           />
                         ) : (
-                          <div className="size-10 shrink-0 rounded bg-neutral-100 dark:bg-neutral-800" />
+                          <div className="size-10 shrink-0 rounded bg-cream" />
                         )}
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-neutral-900 dark:text-white">
+                          <p className="truncate text-sm font-medium text-charcoal">
                             {ad.name || ad._id}
                           </p>
                           <MetricsInline metrics={ad.metrics} currency={currency} />
