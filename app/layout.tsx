@@ -12,7 +12,6 @@ export const metadata: Metadata = {
   title: "Zernio Ads Dashboard",
   description:
     "Open-source ads reporting dashboard for the Zernio API. Connect your API key and see spend, performance, and campaigns across every ad platform.",
-  icons: { icon: "/icon.svg" },
 };
 
 export default function RootLayout({
