@@ -5,6 +5,7 @@ export const ADS_PLATFORMS = [
   'pinterestads',
   'xads',
   'googleads',
+  'openaiads',
 ] as const;
 
 export type AdsPlatform = (typeof ADS_PLATFORMS)[number];
@@ -16,6 +17,8 @@ export const PLATFORM_LABELS: Record<string, string> = {
   pinterestads: 'Pinterest',
   xads: 'X',
   googleads: 'Google',
+  openaiads: 'ChatGPT',
+  openai: 'ChatGPT',
   facebook: 'Facebook',
   instagram: 'Instagram',
   tiktok: 'TikTok',
@@ -29,7 +32,8 @@ export const PLATFORM_LABELS: Record<string, string> = {
  * Chart series identity per ads platform. Colors are brand-adjacent but
  * validated as a categorical set (CVD + contrast) rather than raw brand hex:
  * TikTok's black and X's near-black fail the chroma floor, so they get teal
- * and amber; identity is always reinforced by the legend and tooltip.
+ * and amber, and ChatGPT's black gets fuchsia; identity is always reinforced
+ * by the legend and tooltip.
  */
 export const PLATFORM_SERIES: Record<string, { label: string; color: string }> = {
   metaads: { label: 'Meta', color: '#0081FB' },
@@ -38,6 +42,7 @@ export const PLATFORM_SERIES: Record<string, { label: string; color: string }> =
   pinterestads: { label: 'Pinterest', color: '#E60023' },
   tiktokads: { label: 'TikTok', color: '#00A8B5' },
   xads: { label: 'X', color: '#b45309' },
+  openaiads: { label: 'ChatGPT', color: '#c026d3' },
   facebook: { label: 'Meta', color: '#0081FB' },
   instagram: { label: 'Meta', color: '#0081FB' },
   google: { label: 'Google', color: '#1e8e3e' },
@@ -45,6 +50,7 @@ export const PLATFORM_SERIES: Record<string, { label: string; color: string }> =
   pinterest: { label: 'Pinterest', color: '#E60023' },
   tiktok: { label: 'TikTok', color: '#00A8B5' },
   twitter: { label: 'X', color: '#b45309' },
+  openai: { label: 'ChatGPT', color: '#c026d3' },
 };
 
 /**

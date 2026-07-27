@@ -1,6 +1,6 @@
 # Ads Dashboard
 
-The open-source ads reporting dashboard for the [Zernio API](https://zernio.com). Paste your API key and see spend, performance, campaigns, and creatives across every ad platform you run through Zernio (Meta, Google, TikTok, LinkedIn, Pinterest, X).
+The open-source ads reporting dashboard for the [Zernio API](https://zernio.com/social-media-ads). Paste your API key and see spend, performance, campaigns, and creatives across every ad platform you run through Zernio (Meta, Google, TikTok, LinkedIn, Pinterest, X, ChatGPT).
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fzernio-dev%2Fads-dashboard)
 
