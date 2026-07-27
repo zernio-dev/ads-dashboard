@@ -48,10 +48,10 @@ export function ConnectCard() {
             One dashboard.
           </h1>
           <p className="mx-auto max-w-md text-base font-medium leading-6 text-charcoal-muted">
-            Spend, performance, and campaigns across Meta, Google, TikTok, LinkedIn, Pinterest, and
-            X. Powered by the{' '}
+            Spend, performance, and campaigns across Meta, Google, TikTok, LinkedIn, Pinterest, X,
+            and ChatGPT. Powered by the{' '}
             <a
-              href="https://zernio.com"
+              href="https://zernio.com/social-media-ads"
               target="_blank"
               rel="noreferrer"
               className="text-charcoal underline underline-offset-4"
