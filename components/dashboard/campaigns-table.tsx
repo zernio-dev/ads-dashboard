@@ -20,9 +20,8 @@ import {
 import { PlatformIcon } from '@/components/platform-icon';
 import { StatusBadge } from '@/components/dashboard/status-badge';
 import { fmtCompact, fmtCurrency, fmtPct } from '@/lib/format';
+import type { TreeSort } from '@/lib/campaigns';
 import type { TreeCampaign, TreePagination } from '@/lib/zernio/types';
-
-export type TreeSort = 'newest' | 'oldest' | 'spend_desc' | 'spend_asc';
 
 const SORT_OPTIONS: { value: TreeSort; label: string }[] = [
   { value: 'spend_desc', label: 'Highest spend' },

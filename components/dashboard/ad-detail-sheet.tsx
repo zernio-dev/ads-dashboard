@@ -68,7 +68,7 @@ function AdMetricsGrid({ metrics, currency }: { metrics: AdMetrics; currency: st
 }
 
 function CreativePane({ ad }: { ad: AdDetail }) {
-  const creative = ad.creative;
+  const creative = ad.details?.creative ?? ad.creative;
   if (!creative) {
     return <p className="text-sm text-charcoal-muted">No creative data.</p>;
   }
@@ -119,7 +119,7 @@ function previewSrc(html: string): string | null {
 
 function PreviewPane({ adId }: { adId: string }) {
   const { data, error, isLoading } = useZernioQuery<AdPreviewsResponse>(
-    `v1/ads/${adId}/preview`,
+    `v2/ads/${adId}/previews`,
   );
   if (isLoading) return <Skeleton className="h-96 w-full" />;
   const iframeHtml = data?.previews?.find((p) => p.html)?.html;
@@ -154,12 +154,11 @@ export function AdDetailSheet({
   currency: string;
   onClose: () => void;
 }) {
-  const adId = treeAd?._id ?? null;
-  // The endpoint wraps the payload: { ad: {...} }
-  const { data, error, isLoading } = useZernioQuery<{ ad: AdDetail }>(
-    adId ? `v1/ads/${adId}` : null,
+  const adId = treeAd?.id ?? null;
+  const { data: ad, error, isLoading } = useZernioQuery<AdDetail>(
+    adId ? `v2/ads/${adId}` : null,
+    { include: 'details' },
   );
-  const ad = data?.ad ?? null;
   const metrics = treeAd?.metrics && Object.keys(treeAd.metrics).length > 0
     ? treeAd.metrics
     : (ad?.metrics ?? {});

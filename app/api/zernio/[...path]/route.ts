@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { resolveUpstreamPath } from '@/lib/proxy-allowlist';
+import pkg from '@/package.json';
 
-const API_BASE = process.env.ZERNIO_API_BASE || 'https://zernio.com/api';
+const API_BASE = process.env.ZERNIO_API_BASE || 'https://api.zernio.com';
+const USER_AGENT = `ads-dashboard/${pkg.version}`;
 
 // API keys are single-line tokens; anything else would throw inside fetch's
 // header validation (or worse, attempt header injection).
@@ -40,7 +42,7 @@ export async function GET(
   let upstream: Response;
   try {
     upstream = await fetch(`${API_BASE}/${upstreamPath}${req.nextUrl.search}`, {
-      headers: { Authorization: `Bearer ${key}` },
+      headers: { Authorization: `Bearer ${key}`, 'User-Agent': USER_AGENT },
       cache: 'no-store',
     });
   } catch {

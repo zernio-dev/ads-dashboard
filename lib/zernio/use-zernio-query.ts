@@ -1,10 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { zernioGet, ZernioApiError } from './client';
+import { zernioGet, ZernioApiError, type ZernioResult } from './client';
 import { clearStoredKey } from './key-store';
 
 const DEFAULT_BACKFILL_RETRY_S = 30;
+
+function isBackfillPending(res: ZernioResult<unknown>): boolean {
+  const meta = (res.data as { meta?: { backfillPending?: boolean } } | null)?.meta;
+  return res.status === 202 || meta?.backfillPending === true;
+}
 
 interface Settled<T> {
   key: string;
@@ -44,11 +49,7 @@ export function useZernioQuery<T>(
     zernioGet<T>(path, JSON.parse(paramsKey))
       .then((res) => {
         if (cancelled) return;
-        const backfilling =
-          res.status === 202 ||
-          (typeof res.data === 'object' &&
-            res.data !== null &&
-            (res.data as { backfillPending?: boolean }).backfillPending === true);
+        const backfilling = isBackfillPending(res);
         setSettled({ key: requestKey, data: res.data, error: null, isBackfilling: backfilling });
         if (backfilling) {
           const delayS = res.retryAfterSeconds ?? DEFAULT_BACKFILL_RETRY_S;
@@ -124,13 +125,7 @@ export function useZernioQueries<T>(requests: ZernioRequest[] | null): {
     Promise.all(parsed.map((r) => zernioGet<T>(r.path, r.params)))
       .then((results) => {
         if (cancelled) return;
-        const backfilling = results.some(
-          (res) =>
-            res.status === 202 ||
-            (typeof res.data === 'object' &&
-              res.data !== null &&
-              (res.data as { backfillPending?: boolean }).backfillPending === true),
-        );
+        const backfilling = results.some(isBackfillPending);
         setSettled({
           key: requestKey,
           data: results.map((r) => r.data),

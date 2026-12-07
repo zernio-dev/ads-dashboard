@@ -40,25 +40,26 @@ There is no database and no server-side state. The browser stores your API key i
 
 ```
 Browser (key in localStorage)
-   -> GET /api/zernio/v1/ads/...   (key in x-zernio-key header)
-      -> https://zernio.com/api/v1/ads/...   (key as Bearer token)
+   -> GET /api/zernio/v2/...   (key in x-zernio-key header)
+      -> https://api.zernio.com/v2/...   (key as Bearer token)
 ```
 
 The proxy ([app/api/zernio/[...path]/route.ts](app/api/zernio/%5B...path%5D/route.ts)) is deliberately restrictive:
 
 - **GET only.** The dashboard reads data; it can never modify your campaigns.
-- **Allowlisted paths only**: `/v1/accounts` and `/v1/ads/*`. Nothing else is forwarded.
+- **Allowlisted paths only**: the six v2 reads listed below. Nothing else is forwarded.
 - **Stateless.** The key is never logged or persisted server-side.
 
 ## API endpoints used
 
 | Endpoint | Used for |
 |----------|----------|
-| `GET /v1/accounts` | Account picker, connection status |
-| `GET /v1/ads/timeline` | Overview totals and trend chart |
-| `GET /v1/ads/tree` | Campaign > ad set > ad table |
-| `GET /v1/ads/{adId}` | Ad detail |
-| `GET /v1/ads/{adId}/preview` | Platform ad preview (Meta) |
+| `GET /v2/accounts` | API key check |
+| `GET /v2/ad-accounts` | Account picker, ad account list |
+| `GET /v2/metrics/ad-accounts` | Overview totals and trend chart |
+| `GET /v2/ad-accounts/{adAccountId}/campaigns` | Campaign > ad set > ad table |
+| `GET /v2/ads/{adId}` | Ad detail |
+| `GET /v2/ads/{adId}/previews` | Platform ad preview (Meta) |
 
 See the [Zernio API docs](https://zernio.com/docs) for the full Ads API.
 
@@ -69,7 +70,7 @@ All optional:
 | Variable | Purpose |
 |----------|---------|
 | `ZERNIO_API_KEY` | Self-host mode: use this key for all requests and skip the connect screen |
-| `ZERNIO_API_BASE` | Override the API base URL (default `https://zernio.com/api`) |
+| `ZERNIO_API_BASE` | Override the API base URL (default `https://api.zernio.com`) |
 
 ## Development
 

@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { zernioGet, ZernioApiError } from '@/lib/zernio/client';
 import { setStoredKey } from '@/lib/zernio/key-store';
-import type { AccountsResponse } from '@/lib/zernio/types';
 
 export function ConnectCard() {
   const router = useRouter();
@@ -20,7 +19,7 @@ export function ConnectCard() {
     setIsConnecting(true);
     setError(null);
     try {
-      await zernioGet<AccountsResponse>('v1/accounts', undefined, { key: key.trim() });
+      await zernioGet('v2/accounts', { limit: 1 }, { key: key.trim() });
       setStoredKey(key.trim());
       router.push('/dashboard');
     } catch (err) {

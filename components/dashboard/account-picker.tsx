@@ -30,15 +30,15 @@ export function AccountPicker({
         <SelectItem value={ALL_ACCOUNTS} className="font-mono text-xs">
           <span className="flex items-center gap-1">
             {accounts.slice(0, 3).map((a) => (
-              <PlatformIcon key={a._id} platform={a.platform} className="size-3.5" />
+              <PlatformIcon key={a.id} platform={a.platform} className="size-3.5" />
             ))}
           </span>
           All accounts
         </SelectItem>
         {accounts.map((a) => (
-          <SelectItem key={a._id} value={a._id} className="font-mono text-xs">
+          <SelectItem key={a.id} value={a.id} className="font-mono text-xs">
             <PlatformIcon platform={a.platform} className="size-3.5" />
-            {a.displayName || a.username || a._id}
+            {a.name || a.id}
           </SelectItem>
         ))}
       </SelectContent>
