@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createdOf, pageCampaigns } from './campaigns';
+import { createdOf, mergeCampaignPages, pageCampaigns } from './campaigns';
 
 const campaign = (name: string, spend: number, createdTime: string) => ({
   campaignName: name,
@@ -28,6 +28,7 @@ describe('pageCampaigns', () => {
     const res = pageCampaigns({ campaignSets: [], sort: 'newest', page: 1, limit: 20 });
     expect(res).toEqual({ campaigns: [], pagination: { page: 1, limit: 20, total: 0, pages: 1 } });
   });
+});
 
 describe('createdOf', () => {
   it('reads a time with no zone (Google, X) as UTC, like an ISO time with Z', () => {
@@ -41,4 +42,21 @@ describe('createdOf', () => {
     expect(createdOf({ createdTime: 'soon' })).toBe(0);
   });
 });
+
+describe('mergeCampaignPages', () => {
+  it('keeps a top spender created before the first created page and drops duplicates', () => {
+    const newest = { platformCampaignId: 'c-new', metrics: { spend: 5 } };
+    const both = { platformCampaignId: 'c-both', metrics: { spend: 50 } };
+    const oldSpender = { platformCampaignId: 'c-old', metrics: { spend: 5933 } };
+    const merged = mergeCampaignPages([
+      [newest, both],
+      [oldSpender, both],
+    ]);
+    expect(merged).toEqual([newest, both, oldSpender]);
+  });
+
+  it('keeps campaigns that carry no platform id', () => {
+    const noId = { campaignName: 'draft' };
+    expect(mergeCampaignPages([[noId], [noId]])).toEqual([noId, noId]);
+  });
 });

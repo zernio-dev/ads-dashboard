@@ -13,7 +13,12 @@ import { DateRangePicker } from '@/components/dashboard/date-range-picker';
 import { HeroStats } from '@/components/dashboard/hero-stats';
 import { TrendChart, type TrendSeries } from '@/components/dashboard/trend-chart';
 import { UpsellGate } from '@/components/dashboard/upsell-gate';
-import { pageCampaigns, type TreeSort } from '@/lib/campaigns';
+import {
+  CAMPAIGN_PAGE_SORTS,
+  mergeCampaignPages,
+  pageCampaigns,
+  type TreeSort,
+} from '@/lib/campaigns';
 import { RANGE_PRESETS, presetWindow, prevWindow, type DateWindow } from '@/lib/date-range';
 import { mergeRows, sumRows, type Bucket } from '@/lib/metrics';
 import { useZernioQueries, useZernioQuery } from '@/lib/zernio/use-zernio-query';
@@ -86,28 +91,32 @@ export default function DashboardPage() {
   const campaignsQuery = useZernioQueries<CampaignsResponse>(
     selectedIds.length === 0
       ? null
-      : selectedIds.map((id) => ({
-          path: `v2/ad-accounts/${id}/campaigns`,
-          params: {
-            fromDate: range.from,
-            toDate: range.to,
-            limit: 100,
-            sort: 'created-desc',
-            include: 'ads,creative',
-          },
-        })),
+      : selectedIds.flatMap((id) =>
+          CAMPAIGN_PAGE_SORTS.map((pageSort) => ({
+            path: `v2/ad-accounts/${id}/campaigns`,
+            params: {
+              fromDate: range.from,
+              toDate: range.to,
+              limit: 100,
+              sort: pageSort,
+              include: 'ads,creative',
+            },
+          })),
+        ),
   );
+  const campaignSets = useMemo(() => {
+    const responses = campaignsQuery.data;
+    if (!responses) return null;
+    const perAccount = CAMPAIGN_PAGE_SORTS.length;
+    return selectedIds.map((_, i) =>
+      mergeCampaignPages(
+        responses.slice(i * perAccount, (i + 1) * perAccount).map((r) => r.data),
+      ),
+    );
+  }, [campaignsQuery.data, selectedIds]);
   const tree = useMemo(
-    () =>
-      campaignsQuery.data
-        ? pageCampaigns({
-            campaignSets: campaignsQuery.data.map((r) => r.data),
-            sort,
-            page,
-            limit: 20,
-          })
-        : null,
-    [campaignsQuery.data, sort, page],
+    () => (campaignSets ? pageCampaigns({ campaignSets, sort, page, limit: 20 }) : null),
+    [campaignSets, sort, page],
   );
   const campaignsTruncated =
     campaignsQuery.data?.some((r) => r.pagination?.hasMore === true) ?? false;
@@ -128,7 +137,7 @@ export default function DashboardPage() {
     const spendByCurrency = new Map<string, number>();
     selectedIds.forEach((id, i) => {
       const currency = currencyByAccount.get(id);
-      const campaigns = campaignsQuery.data?.[i]?.data ?? [];
+      const campaigns = campaignSets?.[i] ?? [];
       if (!currency || campaigns.length === 0) return;
       const spend = campaigns.reduce((sum, c) => sum + (c.metrics?.spend ?? 0), 0);
       spendByCurrency.set(currency, (spendByCurrency.get(currency) ?? 0) + spend);
@@ -143,7 +152,7 @@ export default function DashboardPage() {
       return accountCurrency ? accountCurrency === active : active === dominant;
     });
     return { currencies, currency: active, scopedIds };
-  }, [adsAccounts, campaignsQuery.data, currencyPick, selectedIds]);
+  }, [adsAccounts, campaignSets, currencyPick, selectedIds]);
   const { currency, currencies } = currencyScope;
   const isMixedCurrency = currencies.length > 1;
 

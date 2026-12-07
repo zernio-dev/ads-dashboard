@@ -167,8 +167,8 @@ export function CampaignsTable({
 
       {isTruncated && (
         <p className="font-mono text-xs text-charcoal-muted">
-          Showing the 100 newest campaigns of each ad account in this period; older ones are not
-          included in this list or its sorting.
+          Some ad accounts have more campaigns than one page: this list holds the first page of
+          their newest campaigns and the first page of those that spent in this period.
         </p>
       )}
 

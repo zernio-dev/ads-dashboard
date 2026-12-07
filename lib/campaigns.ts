@@ -19,6 +19,18 @@ const COMPARE: Record<TreeSort, (a: TreeCampaign, b: TreeCampaign) => number> = 
   spend_asc: (a, b) => spendOf(a) - spendOf(b),
 };
 
+export const CAMPAIGN_PAGE_SORTS = ['created-desc', 'spend-desc'] as const;
+
+export function mergeCampaignPages(pages: TreeCampaign[][]): TreeCampaign[] {
+  const seen = new Set<string>();
+  return pages.flat().filter((c) => {
+    if (!c.platformCampaignId) return true;
+    if (seen.has(c.platformCampaignId)) return false;
+    seen.add(c.platformCampaignId);
+    return true;
+  });
+}
+
 export function pageCampaigns({
   campaignSets,
   sort,
