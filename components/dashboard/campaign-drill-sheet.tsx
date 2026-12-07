@@ -84,7 +84,7 @@ export function CampaignDrillSheet({
                   <div className="space-y-1">
                     {[...(adSet.ads ?? [])].sort(bySpendDesc).map((ad) => (
                       <button
-                        key={ad._id}
+                        key={ad.id}
                         type="button"
                         onClick={() => onAdClick(ad)}
                         className="flex w-full items-center gap-3 rounded-xl border border-cream-muted p-2 text-left transition-colors hover:bg-cream/60"
@@ -99,7 +99,7 @@ export function CampaignDrillSheet({
                         )}
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-charcoal" title={ad.name}>
-                            {ad.name || ad._id}
+                            {ad.name || ad.id}
                           </p>
                           <MetricsInline metrics={ad.metrics} currency={currency} />
                         </div>

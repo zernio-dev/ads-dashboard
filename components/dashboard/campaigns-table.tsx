@@ -20,9 +20,8 @@ import {
 import { PlatformIcon } from '@/components/platform-icon';
 import { StatusBadge } from '@/components/dashboard/status-badge';
 import { fmtCompact, fmtCurrency, fmtPct } from '@/lib/format';
+import type { TreeSort } from '@/lib/campaigns';
 import type { TreeCampaign, TreePagination } from '@/lib/zernio/types';
-
-export type TreeSort = 'newest' | 'oldest' | 'spend_desc' | 'spend_asc';
 
 const SORT_OPTIONS: { value: TreeSort; label: string }[] = [
   { value: 'spend_desc', label: 'Highest spend' },
@@ -43,6 +42,7 @@ export function CampaignsTable({
   onPageChange,
   onCampaignClick,
   isLoading,
+  isTruncated,
 }: {
   campaigns: TreeCampaign[] | null;
   pagination: TreePagination | undefined;
@@ -52,6 +52,7 @@ export function CampaignsTable({
   onPageChange: (p: number) => void;
   onCampaignClick: (c: TreeCampaign) => void;
   isLoading: boolean;
+  isTruncated: boolean;
 }) {
   const totalPages = pagination?.pages ?? 1;
 
@@ -163,6 +164,13 @@ export function CampaignsTable({
           </TableBody>
         </Table>
       </div>
+
+      {isTruncated && (
+        <p className="font-mono text-xs text-charcoal-muted">
+          Some ad accounts have more campaigns than one page: this list holds the first page of
+          their newest campaigns and the first page of those that spent in this period.
+        </p>
+      )}
 
       {totalPages > 1 && (
         <div className="flex items-center justify-end gap-2 font-mono text-xs text-charcoal-muted">

@@ -17,7 +17,7 @@ export default function Home() {
     let cancelled = false;
     const probe = async () => {
       try {
-        await zernioGet('v1/accounts', undefined, { key: getStoredKey() ?? undefined });
+        await zernioGet('v2/accounts', { limit: 1 }, { key: getStoredKey() ?? undefined });
         if (!cancelled) router.replace('/dashboard');
       } catch {
         if (!cancelled) setShowConnect(true);

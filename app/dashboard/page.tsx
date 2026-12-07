@@ -7,25 +7,29 @@ import { AccountsPanel } from '@/components/dashboard/accounts-panel';
 import { AdDetailSheet } from '@/components/dashboard/ad-detail-sheet';
 import { BackfillBanner } from '@/components/dashboard/backfill-banner';
 import { CampaignDrillSheet } from '@/components/dashboard/campaign-drill-sheet';
-import { CampaignsTable, type TreeSort } from '@/components/dashboard/campaigns-table';
+import { CampaignsTable } from '@/components/dashboard/campaigns-table';
 import { DashboardHeader } from '@/components/dashboard/header';
 import { DateRangePicker } from '@/components/dashboard/date-range-picker';
 import { HeroStats } from '@/components/dashboard/hero-stats';
 import { TrendChart, type TrendSeries } from '@/components/dashboard/trend-chart';
 import { UpsellGate } from '@/components/dashboard/upsell-gate';
+import {
+  CAMPAIGN_PAGE_SORTS,
+  mergeCampaignPages,
+  pageCampaigns,
+  type TreeSort,
+} from '@/lib/campaigns';
 import { RANGE_PRESETS, presetWindow, prevWindow, type DateWindow } from '@/lib/date-range';
 import { mergeRows, sumRows, type Bucket } from '@/lib/metrics';
 import { useZernioQueries, useZernioQuery } from '@/lib/zernio/use-zernio-query';
 import {
-  ADS_PLATFORMS,
   PLATFORM_SERIES,
-  POSTING_ADS_FAMILY,
-  type AccountsResponse,
+  type AdAccountsResponse,
+  type CampaignsResponse,
   type TimelineResponse,
   type TimelineRow,
   type TreeAd,
   type TreeCampaign,
-  type TreeResponse,
 } from '@/lib/zernio/types';
 
 /* Section inside the report sheet: flush-stacked, top border as divider
@@ -53,8 +57,8 @@ function timelineRequests({
 }) {
   if (accountIds.length === 0) return null;
   return accountIds.map((id) => ({
-    path: 'v1/ads/timeline',
-    params: { accountId: id, fromDate: window.from, toDate: window.to },
+    path: 'v2/metrics/ad-accounts',
+    params: { adAccountId: id, fromDate: window.from, toDate: window.to, granularity: 'day' },
   }));
 }
 
@@ -70,56 +74,52 @@ export default function DashboardPage() {
 
   const [currencyPick, setCurrencyPick] = useState<string | null>(null);
 
-  // includeOverLimit so the orphan filter below never drops campaigns of a
-  // real (merely over-plan-limit) account.
-  const accountsQuery = useZernioQuery<AccountsResponse>('v1/accounts', {
-    includeOverLimit: 'true',
-  });
+  const accountsQuery = useZernioQuery<AdAccountsResponse>('v2/ad-accounts', { limit: 100 });
 
   const range = useMemo(() => presetWindow(preset), [preset]);
   const compareRange = useMemo(() => prevWindow(range), [range]);
   const periodLabel =
     RANGE_PRESETS.find((p) => p.value === preset)?.label.toLowerCase() ?? `last ${preset} days`;
 
-  // The tree endpoint aggregates across all accessible accounts when
-  // accountId is omitted. Beyond feeding the campaigns table, the unified
-  // response drives account discovery (which accounts actually carry ads)
-  // and per-account currency detection.
-  const treeQuery = useZernioQuery<TreeResponse>(
-    accountsQuery.data ? 'v1/ads/tree' : null,
-    {
-      accountId: selection === ALL_ACCOUNTS ? undefined : selection,
-      fromDate: range.from,
-      toDate: range.to,
-      page,
-      limit: 20,
-      sort,
-    },
-  );
-
-  // Ads-bearing accounts: every ads-platform account, plus posting accounts
-  // that appear in the campaign tree WITHOUT an ads sibling of the same
-  // family connected (else the API's sibling expansion would double-count).
-  const adsAccounts = useMemo(() => {
-    const all = accountsQuery.data?.accounts ?? [];
-    const adsPlatformAccounts = all.filter((a) =>
-      (ADS_PLATFORMS as readonly string[]).includes(a.platform),
-    );
-    const presentFamilies = new Set(adsPlatformAccounts.map((a) => a.platform));
-    const treeAccountIds = new Set(
-      (treeQuery.data?.campaigns ?? []).map((c) => c.accountId).filter(Boolean),
-    );
-    const postingWithAds = all.filter((a) => {
-      const family = POSTING_ADS_FAMILY[a.platform];
-      return family && !presentFamilies.has(family) && treeAccountIds.has(a._id);
-    });
-    return [...adsPlatformAccounts, ...postingWithAds];
-  }, [accountsQuery.data, treeQuery.data]);
+  const adsAccounts = useMemo(() => accountsQuery.data?.data ?? [], [accountsQuery.data]);
 
   const selectedIds = useMemo(
-    () => (selection === ALL_ACCOUNTS ? adsAccounts.map((a) => a._id) : [selection]),
+    () => (selection === ALL_ACCOUNTS ? adsAccounts.map((a) => a.id) : [selection]),
     [selection, adsAccounts],
   );
+
+  const campaignsQuery = useZernioQueries<CampaignsResponse>(
+    selectedIds.length === 0
+      ? null
+      : selectedIds.flatMap((id) =>
+          CAMPAIGN_PAGE_SORTS.map((pageSort) => ({
+            path: `v2/ad-accounts/${id}/campaigns`,
+            params: {
+              fromDate: range.from,
+              toDate: range.to,
+              limit: 100,
+              sort: pageSort,
+              include: 'ads,creative',
+            },
+          })),
+        ),
+  );
+  const campaignSets = useMemo(() => {
+    const responses = campaignsQuery.data;
+    if (!responses) return null;
+    const perAccount = CAMPAIGN_PAGE_SORTS.length;
+    return selectedIds.map((_, i) =>
+      mergeCampaignPages(
+        responses.slice(i * perAccount, (i + 1) * perAccount).map((r) => r.data),
+      ),
+    );
+  }, [campaignsQuery.data, selectedIds]);
+  const tree = useMemo(
+    () => (campaignSets ? pageCampaigns({ campaignSets, sort, page, limit: 20 }) : null),
+    [campaignSets, sort, page],
+  );
+  const campaignsTruncated =
+    campaignsQuery.data?.some((r) => r.pagination?.hasMore === true) ?? false;
 
   const timelineQuery = useZernioQueries<TimelineResponse>(
     timelineRequests({ accountIds: selectedIds, window: range }),
@@ -130,19 +130,18 @@ export default function DashboardPage() {
 
   // No FX conversion: when accounts run in different currencies the view is
   // scoped to one currency at a time (a chip toggle appears), never a
-  // nominal cross-currency sum. Accounts whose currency is unknown (no
-  // campaigns on this tree page) ride with the dominant group.
+  // nominal cross-currency sum. Accounts whose currency is unknown ride with
+  // the dominant group.
   const currencyScope = useMemo(() => {
-    const currencyByAccount = new Map<string, string>();
+    const currencyByAccount = new Map(adsAccounts.map((a) => [a.id, a.currency]));
     const spendByCurrency = new Map<string, number>();
-    for (const c of treeQuery.data?.campaigns ?? []) {
-      if (!c.accountId || !c.currency) continue;
-      if (!currencyByAccount.has(c.accountId)) currencyByAccount.set(c.accountId, c.currency);
-      spendByCurrency.set(
-        c.currency,
-        (spendByCurrency.get(c.currency) ?? 0) + (c.metrics?.spend ?? 0),
-      );
-    }
+    selectedIds.forEach((id, i) => {
+      const currency = currencyByAccount.get(id);
+      const campaigns = campaignSets?.[i] ?? [];
+      if (!currency || campaigns.length === 0) return;
+      const spend = campaigns.reduce((sum, c) => sum + (c.metrics?.spend ?? 0), 0);
+      spendByCurrency.set(currency, (spendByCurrency.get(currency) ?? 0) + spend);
+    });
     const currencies = [...spendByCurrency.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([currency]) => currency);
@@ -153,7 +152,7 @@ export default function DashboardPage() {
       return accountCurrency ? accountCurrency === active : active === dominant;
     });
     return { currencies, currency: active, scopedIds };
-  }, [treeQuery.data, currencyPick, selectedIds]);
+  }, [adsAccounts, campaignSets, currencyPick, selectedIds]);
   const { currency, currencies } = currencyScope;
   const isMixedCurrency = currencies.length > 1;
 
@@ -161,7 +160,7 @@ export default function DashboardPage() {
     if (!timelineQuery.data) return null;
     const scoped = new Set(currencyScope.scopedIds);
     return selectedIds
-      .map((id, i) => (scoped.has(id) ? (timelineQuery.data?.[i]?.rows ?? []) : null))
+      .map((id, i) => (scoped.has(id) ? (timelineQuery.data?.[i]?.daily ?? []) : null))
       .filter((rows): rows is TimelineRow[] => rows !== null);
   }, [timelineQuery.data, selectedIds, currencyScope.scopedIds]);
 
@@ -174,7 +173,7 @@ export default function DashboardPage() {
     const scoped = new Set(currencyScope.scopedIds);
     return mergeRows(
       selectedIds
-        .map((id, i) => (scoped.has(id) ? (compareQuery.data?.[i]?.rows ?? []) : null))
+        .map((id, i) => (scoped.has(id) ? (compareQuery.data?.[i]?.daily ?? []) : null))
         .filter((rows): rows is TimelineRow[] => rows !== null),
     );
   }, [compareQuery.data, selectedIds, currencyScope.scopedIds]);
@@ -190,8 +189,8 @@ export default function DashboardPage() {
     const byPlatform = new Map<string, TimelineRow[][]>();
     selectedIds.forEach((id, i) => {
       if (!scoped.has(id)) return;
-      const platform = adsAccounts.find((a) => a._id === id)?.platform;
-      const rows = timelineQuery.data?.[i]?.rows;
+      const platform = adsAccounts.find((a) => a.id === id)?.platform;
+      const rows = timelineQuery.data?.[i]?.daily;
       if (!platform || !rows) return;
       const familyKey = PLATFORM_SERIES[platform]?.label ?? platform;
       byPlatform.set(familyKey, [...(byPlatform.get(familyKey) ?? []), rows]);
@@ -209,7 +208,7 @@ export default function DashboardPage() {
     return series;
   }, [timelineQuery.data, timelineRows, selection, selectedIds, adsAccounts, currencyScope.scopedIds]);
 
-  const rateLimited = [accountsQuery, timelineQuery, compareQuery, treeQuery].find(
+  const rateLimited = [accountsQuery, timelineQuery, compareQuery, campaignsQuery].find(
     (q) => q.error?.status === 429,
   );
   useEffect(() => {
@@ -220,8 +219,10 @@ export default function DashboardPage() {
 
   const totals = timelineRows ? sumRows(timelineRows) : null;
   const compareTotals = compareOn && compareRows ? sumRows(compareRows) : null;
-  const isBackfilling = timelineQuery.isBackfilling || treeQuery.isBackfilling;
-  const adsAccessDenied = [timelineQuery, treeQuery].some((q) => q.error?.status === 403);
+  const isBackfilling = timelineQuery.isBackfilling || campaignsQuery.isBackfilling;
+  const adsAccessDenied = [accountsQuery, timelineQuery, campaignsQuery].some(
+    (q) => q.error?.status === 403,
+  );
 
   return (
     <div className="flex min-h-screen flex-1 flex-col bg-cream">
@@ -240,7 +241,7 @@ export default function DashboardPage() {
         <div className="rounded-[24px] border border-cream-muted bg-white">
           {adsAccessDenied ? (
             <UpsellGate />
-          ) : !accountsQuery.isLoading && !treeQuery.isLoading && adsAccounts.length === 0 ? (
+          ) : !accountsQuery.isLoading && !campaignsQuery.isLoading && adsAccounts.length === 0 ? (
             <div className="flex flex-col items-center gap-3 px-6 py-24 text-center">
               <span className="font-mono text-sm font-bold text-coral">NO AD ACCOUNTS</span>
               <p className="max-w-md text-base font-medium leading-6 text-charcoal-muted">
@@ -321,12 +322,13 @@ export default function DashboardPage() {
               )}
 
               <SheetSection>
-                {treeQuery.error ? (
-                  <ErrorNote message={treeQuery.error.message} onRetry={treeQuery.refetch} />
+                {campaignsQuery.error ? (
+                  <ErrorNote message={campaignsQuery.error.message} onRetry={campaignsQuery.refetch} />
                 ) : (
                   <CampaignsTable
-                    campaigns={treeQuery.data?.campaigns ?? null}
-                    pagination={treeQuery.data?.pagination}
+                    campaigns={tree?.campaigns ?? null}
+                    pagination={tree?.pagination}
+                    isTruncated={campaignsTruncated}
                     sort={sort}
                     onSortChange={(s) => {
                       setSort(s);
@@ -335,7 +337,7 @@ export default function DashboardPage() {
                     page={page}
                     onPageChange={setPage}
                     onCampaignClick={setDrillCampaign}
-                    isLoading={treeQuery.isLoading}
+                    isLoading={campaignsQuery.isLoading}
                   />
                 )}
               </SheetSection>

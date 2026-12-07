@@ -46,9 +46,15 @@ export async function zernioGet<T>(
     let code = `http_${res.status}`;
     let message = `Request failed with status ${res.status}`;
     try {
-      const body = (await res.json()) as { error?: { code?: string; message?: string } };
+      const body = (await res.json()) as {
+        error?: { code?: string; message?: string; accepted?: string[] };
+      };
       if (body.error?.code) code = body.error.code;
       if (body.error?.message) message = body.error.message;
+      const connectionId = body.error?.accepted?.[0];
+      if (code === 'ambiguous_account' && connectionId && params?.connectionId === undefined) {
+        return zernioGet<T>(path, { ...params, connectionId }, opts);
+      }
     } catch {
       // non-JSON error body; keep the generic message
     }

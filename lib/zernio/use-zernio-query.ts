@@ -1,10 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { zernioGet, ZernioApiError } from './client';
+import { zernioGet, ZernioApiError, type ZernioResult } from './client';
 import { clearStoredKey } from './key-store';
+import { mapWithConcurrency } from '../map-with-concurrency';
 
 const DEFAULT_BACKFILL_RETRY_S = 30;
+const MAX_PARALLEL_REQUESTS = 4;
+
+function isBackfillPending(res: ZernioResult<unknown>): boolean {
+  const meta = (res.data as { meta?: { backfillPending?: boolean } } | null)?.meta;
+  return res.status === 202 || meta?.backfillPending === true;
+}
 
 interface Settled<T> {
   key: string;
@@ -44,11 +51,7 @@ export function useZernioQuery<T>(
     zernioGet<T>(path, JSON.parse(paramsKey))
       .then((res) => {
         if (cancelled) return;
-        const backfilling =
-          res.status === 202 ||
-          (typeof res.data === 'object' &&
-            res.data !== null &&
-            (res.data as { backfillPending?: boolean }).backfillPending === true);
+        const backfilling = isBackfillPending(res);
         setSettled({ key: requestKey, data: res.data, error: null, isBackfilling: backfilling });
         if (backfilling) {
           const delayS = res.retryAfterSeconds ?? DEFAULT_BACKFILL_RETRY_S;
@@ -98,7 +101,7 @@ export interface ZernioRequest {
 
 /**
  * Fan-out variant of useZernioQuery for the unified all-accounts view: runs
- * every request in parallel and settles once all resolve. Same 202-backfill
+ * the requests at most four at a time and settles once all resolve. Same 202-backfill
  * polling (any pending → poll) and 401 reset semantics. `data` preserves
  * request order.
  */
@@ -121,16 +124,14 @@ export function useZernioQueries<T>(requests: ZernioRequest[] | null): {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const parsed = JSON.parse(requestsKey) as ZernioRequest[];
 
-    Promise.all(parsed.map((r) => zernioGet<T>(r.path, r.params)))
+    mapWithConcurrency({
+      items: parsed,
+      limit: MAX_PARALLEL_REQUESTS,
+      run: (r) => zernioGet<T>(r.path, r.params),
+    })
       .then((results) => {
         if (cancelled) return;
-        const backfilling = results.some(
-          (res) =>
-            res.status === 202 ||
-            (typeof res.data === 'object' &&
-              res.data !== null &&
-              (res.data as { backfillPending?: boolean }).backfillPending === true),
-        );
+        const backfilling = results.some(isBackfillPending);
         setSettled({
           key: requestKey,
           data: results.map((r) => r.data),

@@ -1,15 +1,3 @@
-export const ADS_PLATFORMS = [
-  'metaads',
-  'tiktokads',
-  'linkedinads',
-  'pinterestads',
-  'xads',
-  'googleads',
-  'openaiads',
-] as const;
-
-export type AdsPlatform = (typeof ADS_PLATFORMS)[number];
-
 export const PLATFORM_LABELS: Record<string, string> = {
   metaads: 'Meta',
   tiktokads: 'TikTok',
@@ -53,22 +41,6 @@ export const PLATFORM_SERIES: Record<string, { label: string; color: string }> =
   openai: { label: 'ChatGPT', color: '#c026d3' },
 };
 
-/**
- * Ads can live under a POSTING account (e.g. LinkedIn ads on a `linkedin`
- * account) with no dedicated ads-platform account. This maps posting
- * platforms to their ads family so discovery can include them, and so a
- * posting account is skipped when its ads sibling is already connected
- * (the API sibling-expands linked pairs, which would double-count).
- */
-export const POSTING_ADS_FAMILY: Record<string, AdsPlatform> = {
-  facebook: 'metaads',
-  instagram: 'metaads',
-  tiktok: 'tiktokads',
-  linkedin: 'linkedinads',
-  pinterest: 'pinterestads',
-  twitter: 'xads',
-};
-
 export type AdStatus =
   | 'active'
   | 'paused'
@@ -79,16 +51,14 @@ export type AdStatus =
   | 'error';
 
 export interface AdAccount {
-  _id: string;
+  id: string;
   platform: string;
-  username?: string;
-  displayName?: string;
-  profileUrl?: string;
-  isActive?: boolean;
+  name?: string;
+  currency?: string;
 }
 
-export interface AccountsResponse {
-  accounts: AdAccount[];
+export interface AdAccountsResponse {
+  data: AdAccount[];
 }
 
 export interface AdMetrics {
@@ -119,8 +89,7 @@ export interface TimelineRow extends AdMetrics {
 }
 
 export interface TimelineResponse {
-  rows: TimelineRow[];
-  backfillPending?: boolean;
+  daily?: TimelineRow[];
 }
 
 export interface AdCreative {
@@ -138,7 +107,7 @@ export interface AdCreative {
 }
 
 export interface TreeAd {
-  _id: string;
+  id: string;
   name?: string;
   platform?: string;
   status?: AdStatus;
@@ -168,6 +137,7 @@ export interface TreeCampaign {
   platformObjective?: string | null;
   platformAdAccountName?: string | null;
   accountId?: string;
+  createdTime?: string;
   metrics?: AdMetrics;
   adSets?: TreeAdSet[];
 }
@@ -179,17 +149,14 @@ export interface TreePagination {
   pages?: number;
 }
 
-export interface TreeResponse {
-  campaigns: TreeCampaign[];
-  pagination?: TreePagination;
-  backfillPending?: boolean;
+export interface CampaignsResponse {
+  data: TreeCampaign[];
+  pagination?: { hasMore?: boolean };
 }
 
 export interface AdDetail extends TreeAd {
-  schedule?: { startDate?: string; endDate?: string } | null;
-  rejectionReason?: string;
-  createdAt?: string;
-  updatedAt?: string;
+  rejectionReason?: string | null;
+  details?: { creative?: AdCreative | null };
 }
 
 export interface AdPreviewsResponse {
