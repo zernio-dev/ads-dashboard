@@ -14,35 +14,35 @@ afterEach(() => vi.restoreAllMocks());
 describe('zernioGet', () => {
   it('returns parsed data and status', async () => {
     mockFetch(200, { rows: [] });
-    const res = await zernioGet<{ rows: unknown[] }>('v2/ads/timeline', { accountId: 'a1' });
+    const res = await zernioGet<{ rows: unknown[] }>('v2/metrics/ad-accounts', { adAccountId: 'a1' });
     expect(res.data.rows).toEqual([]);
     expect(res.status).toBe(200);
     const url = (global.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as string;
-    expect(url).toBe('/api/zernio/v2/ads/timeline?accountId=a1');
+    expect(url).toBe('/api/zernio/v2/metrics/ad-accounts?adAccountId=a1');
   });
 
   it('drops undefined params', async () => {
     mockFetch(200, {});
-    await zernioGet('v2/ads/tree', { accountId: 'a1', platform: undefined });
+    await zernioGet('v2/ad-accounts', { platform: 'facebook', cursor: undefined });
     const url = (global.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0] as string;
-    expect(url).toBe('/api/zernio/v2/ads/tree?accountId=a1');
+    expect(url).toBe('/api/zernio/v2/ad-accounts?platform=facebook');
   });
 
   it('surfaces Retry-After on 202', async () => {
     mockFetch(202, { rows: [], backfillPending: true }, { 'retry-after': '45' });
-    const res = await zernioGet('v2/ads/timeline', { accountId: 'a1' });
+    const res = await zernioGet('v2/metrics/ad-accounts', { adAccountId: 'a1' });
     expect(res.status).toBe(202);
     expect(res.retryAfterSeconds).toBe(45);
   });
 
   it('throws ZernioApiError with envelope code on failure', async () => {
     mockFetch(403, { error: { code: 'ads_access_required', message: 'Ads add-on required' } });
-    await expect(zernioGet('v2/ads/tree')).rejects.toMatchObject({
+    await expect(zernioGet('v2/ad-accounts')).rejects.toMatchObject({
       status: 403,
       code: 'ads_access_required',
       message: 'Ads add-on required',
     });
-    await expect(zernioGet('v2/ads/tree')).rejects.toBeInstanceOf(ZernioApiError);
+    await expect(zernioGet('v2/ad-accounts')).rejects.toBeInstanceOf(ZernioApiError);
   });
 
   it('retries an ambiguous_account answer once with the first accepted connection', async () => {
@@ -75,7 +75,7 @@ describe('zernioGet', () => {
     global.fetch = vi
       .fn()
       .mockImplementation(() => Promise.resolve(new Response('gateway timeout', { status: 504 }))) as unknown as typeof fetch;
-    await expect(zernioGet('v2/ads')).rejects.toMatchObject({ status: 504, code: 'http_504' });
+    await expect(zernioGet('v2/ad-accounts')).rejects.toMatchObject({ status: 504, code: 'http_504' });
   });
 
   it('passes an explicit key as the x-zernio-key header', async () => {
