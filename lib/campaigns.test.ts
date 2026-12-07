@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageCampaigns } from './campaigns';
+import { createdOf, pageCampaigns } from './campaigns';
 
 const campaign = (name: string, spend: number, createdTime: string) => ({
   campaignName: name,
@@ -28,4 +28,17 @@ describe('pageCampaigns', () => {
     const res = pageCampaigns({ campaignSets: [], sort: 'newest', page: 1, limit: 20 });
     expect(res).toEqual({ campaigns: [], pagination: { page: 1, limit: 20, total: 0, pages: 1 } });
   });
+
+describe('createdOf', () => {
+  it('reads a time with no zone (Google, X) as UTC, like an ISO time with Z', () => {
+    expect(createdOf({ createdTime: '2026-01-06 00:00:00' })).toBe(Date.parse('2026-01-06T00:00:00Z'));
+    expect(createdOf({ createdTime: '2026-01-06T00:00:00+0000' })).toBe(Date.parse('2026-01-06T00:00:00Z'));
+    expect(createdOf({ createdTime: '2026-01-06T01:00:00+01:00' })).toBe(Date.parse('2026-01-06T00:00:00Z'));
+  });
+
+  it('scores a missing or unreadable time as 0', () => {
+    expect(createdOf({})).toBe(0);
+    expect(createdOf({ createdTime: 'soon' })).toBe(0);
+  });
+});
 });

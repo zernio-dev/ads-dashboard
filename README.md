@@ -70,7 +70,7 @@ All optional:
 | Variable | Purpose |
 |----------|---------|
 | `ZERNIO_API_KEY` | Self-host mode: use this key for all requests and skip the connect screen |
-| `ZERNIO_API_BASE` | Override the API base URL (default `https://api.zernio.com`) |
+| `ZERNIO_API_BASE` | Override the API base URL (default `https://api.zernio.com`, paths start with `/v2`). An old value of `https://zernio.com/api` no longer works: change it or remove it. |
 
 ## Development
 

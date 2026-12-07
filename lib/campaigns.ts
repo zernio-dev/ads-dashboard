@@ -2,15 +2,15 @@ import type { TreeCampaign, TreePagination } from './zernio/types';
 
 export type TreeSort = 'newest' | 'oldest' | 'spend_desc' | 'spend_asc';
 
-export const API_SORT: Record<TreeSort, string> = {
-  newest: 'created-desc',
-  oldest: 'created-asc',
-  spend_desc: 'spend-desc',
-  spend_asc: 'spend-asc',
-};
-
 const spendOf = (c: TreeCampaign) => c.metrics?.spend ?? 0;
-const createdOf = (c: TreeCampaign) => Date.parse(c.createdTime ?? '') || 0;
+
+const ZONE_RE = /(Z|[+-]\d{2}:?\d{2})$/;
+
+export function createdOf(c: TreeCampaign): number {
+  const raw = c.createdTime?.trim().replace(' ', 'T');
+  if (!raw) return 0;
+  return Date.parse(ZONE_RE.test(raw) ? raw : `${raw}Z`) || 0;
+}
 
 const COMPARE: Record<TreeSort, (a: TreeCampaign, b: TreeCampaign) => number> = {
   newest: (a, b) => createdOf(b) - createdOf(a),

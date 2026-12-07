@@ -42,6 +42,7 @@ export function CampaignsTable({
   onPageChange,
   onCampaignClick,
   isLoading,
+  isTruncated,
 }: {
   campaigns: TreeCampaign[] | null;
   pagination: TreePagination | undefined;
@@ -51,6 +52,7 @@ export function CampaignsTable({
   onPageChange: (p: number) => void;
   onCampaignClick: (c: TreeCampaign) => void;
   isLoading: boolean;
+  isTruncated: boolean;
 }) {
   const totalPages = pagination?.pages ?? 1;
 
@@ -162,6 +164,13 @@ export function CampaignsTable({
           </TableBody>
         </Table>
       </div>
+
+      {isTruncated && (
+        <p className="font-mono text-xs text-charcoal-muted">
+          Showing the 100 newest campaigns of each ad account in this period; older ones are not
+          included in this list or its sorting.
+        </p>
+      )}
 
       {totalPages > 1 && (
         <div className="flex items-center justify-end gap-2 font-mono text-xs text-charcoal-muted">

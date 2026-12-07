@@ -13,7 +13,7 @@ import { DateRangePicker } from '@/components/dashboard/date-range-picker';
 import { HeroStats } from '@/components/dashboard/hero-stats';
 import { TrendChart, type TrendSeries } from '@/components/dashboard/trend-chart';
 import { UpsellGate } from '@/components/dashboard/upsell-gate';
-import { API_SORT, pageCampaigns, type TreeSort } from '@/lib/campaigns';
+import { pageCampaigns, type TreeSort } from '@/lib/campaigns';
 import { RANGE_PRESETS, presetWindow, prevWindow, type DateWindow } from '@/lib/date-range';
 import { mergeRows, sumRows, type Bucket } from '@/lib/metrics';
 import { useZernioQueries, useZernioQuery } from '@/lib/zernio/use-zernio-query';
@@ -92,7 +92,7 @@ export default function DashboardPage() {
             fromDate: range.from,
             toDate: range.to,
             limit: 100,
-            sort: API_SORT[sort],
+            sort: 'created-desc',
             include: 'ads,creative',
           },
         })),
@@ -109,6 +109,8 @@ export default function DashboardPage() {
         : null,
     [campaignsQuery.data, sort, page],
   );
+  const campaignsTruncated =
+    campaignsQuery.data?.some((r) => r.pagination?.hasMore === true) ?? false;
 
   const timelineQuery = useZernioQueries<TimelineResponse>(
     timelineRequests({ accountIds: selectedIds, window: range }),
@@ -317,6 +319,7 @@ export default function DashboardPage() {
                   <CampaignsTable
                     campaigns={tree?.campaigns ?? null}
                     pagination={tree?.pagination}
+                    isTruncated={campaignsTruncated}
                     sort={sort}
                     onSortChange={(s) => {
                       setSort(s);

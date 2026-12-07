@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { zernioGet, ZernioApiError, type ZernioResult } from './client';
 import { clearStoredKey } from './key-store';
+import { mapWithConcurrency } from '../map-with-concurrency';
 
 const DEFAULT_BACKFILL_RETRY_S = 30;
+const MAX_PARALLEL_REQUESTS = 4;
 
 function isBackfillPending(res: ZernioResult<unknown>): boolean {
   const meta = (res.data as { meta?: { backfillPending?: boolean } } | null)?.meta;
@@ -99,7 +101,7 @@ export interface ZernioRequest {
 
 /**
  * Fan-out variant of useZernioQuery for the unified all-accounts view: runs
- * every request in parallel and settles once all resolve. Same 202-backfill
+ * the requests at most four at a time and settles once all resolve. Same 202-backfill
  * polling (any pending → poll) and 401 reset semantics. `data` preserves
  * request order.
  */
@@ -122,7 +124,11 @@ export function useZernioQueries<T>(requests: ZernioRequest[] | null): {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const parsed = JSON.parse(requestsKey) as ZernioRequest[];
 
-    Promise.all(parsed.map((r) => zernioGet<T>(r.path, r.params)))
+    mapWithConcurrency({
+      items: parsed,
+      limit: MAX_PARALLEL_REQUESTS,
+      run: (r) => zernioGet<T>(r.path, r.params),
+    })
       .then((results) => {
         if (cancelled) return;
         const backfilling = results.some(isBackfillPending);

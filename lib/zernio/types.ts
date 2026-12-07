@@ -151,6 +151,7 @@ export interface TreePagination {
 
 export interface CampaignsResponse {
   data: TreeCampaign[];
+  pagination?: { hasMore?: boolean };
 }
 
 export interface AdDetail extends TreeAd {
